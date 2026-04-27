@@ -24,7 +24,6 @@ services:
   - type: web
     name: dkw-hr-demo-web
     runtime: static
-    plan: free
     rootDir: hrms-production/frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
