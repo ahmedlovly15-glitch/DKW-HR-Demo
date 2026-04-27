@@ -3,7 +3,7 @@ services:
     name: dkw-hr-demo-api
     runtime: node
     plan: free
-    rootDir: hrms-production/backend
+    rootDir: backend
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
@@ -24,7 +24,7 @@ services:
   - type: web
     name: dkw-hr-demo-web
     runtime: static
-    rootDir: hrms-production/frontend
+    rootDir: frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     envVars:
