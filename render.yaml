@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: dkw-hr-demo-api
+    runtime: node
+    plan: free
+    rootDir: hrms-production/backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_SEED_ON_START
+        value: "true"
+      # REQUIRED (set in Render dashboard as secrets)
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      # Set after frontend is created (e.g. https://dkw-hr-demo-web.onrender.com)
+      - key: CORS_ORIGIN
+        sync: false
+
+  - type: web
+    name: dkw-hr-demo-web
+    runtime: static
+    plan: free
+    rootDir: hrms-production/frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      # Set in Render dashboard to the backend URL + /api (e.g. https://dkw-hr-demo-api.onrender.com/api)
+      - key: VITE_API_URL
+        sync: false
+

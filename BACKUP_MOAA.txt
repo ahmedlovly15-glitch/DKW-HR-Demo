@@ -1,0 +1,3 @@
+Backup snapshot name: moaa
+Folder: C:\Users\Ahmed Hussein\Desktop\HR-Pro-System-backup-moaa
+Created: full copy of HR-Pro-System before fingerprint-import / password-reset features.

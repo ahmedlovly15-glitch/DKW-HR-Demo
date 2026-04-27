@@ -1,0 +1,40 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: hrms_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: hrms_backend
+    depends_on:
+      - mongo
+    environment:
+      - PORT=5002
+      - NODE_ENV=production
+      - MONGO_URI=mongodb://mongo:27017/hrms_production
+      - JWT_SECRET=change_me_in_prod
+      - JWT_EXPIRES_IN=7d
+      - CORS_ORIGIN=http://127.0.0.1:5173,http://localhost:5173
+      - UPLOAD_DIR=src/uploads
+      - ENABLE_BIOMETRIC_CRON=true
+      - BIOMETRIC_CRON=*/2 * * * *
+    ports:
+      - "5002:5002"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: hrms_frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+    restart: unless-stopped
+
+volumes:
+  mongo_data:

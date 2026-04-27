@@ -1,0 +1,265 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* ——— Global app background (dark professional gradient) ——— */
+body {
+  @apply min-h-full antialiased;
+  color: rgb(241 245 249);
+  background: linear-gradient(155deg, #0a0a12 0%, #12121f 35%, #1a1a2e 55%, #16213e 100%);
+  background-attachment: fixed;
+}
+
+#root {
+  position: relative;
+  min-height: 100%;
+  background-color: transparent !important;
+}
+
+/**
+ * DKW Akademie (and brand) watermark — global, behind UI.
+ * background-image URL set inline via --app-watermark-image from App.jsx
+ */
+.app-watermark-layer {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  transform: translate3d(-50%, -50%, 0) !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+  background-color: transparent !important;
+  background-image: var(--app-watermark-image);
+  background-repeat: no-repeat !important;
+  background-position: center center !important;
+  /* Slightly under 100% reduces upscale of low-res PNG → less visible pixelation */
+  background-size: 50% auto !important;
+  /* Prefer smooth scaling; `high-quality` applies in supporting browsers */
+  image-rendering: auto !important;
+  image-rendering: high-quality !important;
+  mix-blend-mode: normal !important;
+  /* Subtle blur hides pixel grid; milder saturate/contrast reduces PNG artifact punch */
+  backface-visibility: hidden !important;
+  filter: blur(0.35px) saturate(2.22) brightness(1.13) contrast(1.06) !important;
+  opacity: 0.32 !important;
+}
+
+@layer base {
+  .app-shell {
+    position: relative;
+    z-index: 0;
+  }
+}
+
+/* ——— Universal glass surface (sidebar, header, main, modals) ——— */
+@layer components {
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  }
+
+  .glass-panel-strong {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(18px) saturate(180%);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 20px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+    backdrop-filter: blur(12px) saturate(160%);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+  }
+
+  .glass-alert {
+    background: rgba(244, 63, 94, 0.12);
+    border: 1px solid rgba(244, 63, 94, 0.35);
+    border-radius: 16px;
+    color: rgb(254 205 211);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  /* Translucent inputs (global) */
+  .input {
+    @apply w-full rounded-xl px-3 py-2 text-sm shadow-sm outline-none;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgb(248 250 252);
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .input:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .input:focus {
+    border-color: rgba(129, 140, 248, 0.55);
+    box-shadow:
+      0 0 0 1px rgba(129, 140, 248, 0.35),
+      0 0 20px rgba(99, 102, 241, 0.15);
+  }
+
+  .input::placeholder {
+    color: rgba(203, 213, 225, 0.55);
+  }
+
+  .input::-webkit-input-placeholder {
+    color: rgba(203, 213, 225, 0.55);
+  }
+
+  /* Native select: dark popup + options (matches glass header) */
+  select.input,
+  select.lang-select-header {
+    color-scheme: dark;
+    background-color: rgba(255, 255, 255, 0.08);
+    color: rgb(248 250 252);
+  }
+
+  select.input option,
+  select.lang-select-header option {
+    background-color: rgb(30 41 55);
+    color: rgb(248 250 252);
+  }
+
+  /* Primary / ghost buttons on glass */
+  .btn-glass-primary {
+    @apply rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition;
+    background: linear-gradient(180deg, rgba(79, 70, 229, 0.95) 0%, rgba(67, 56, 202, 0.92) 100%);
+    border: 1px solid rgba(165, 180, 252, 0.35);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.12) inset,
+      0 4px 20px rgba(79, 70, 229, 0.35);
+  }
+
+  .btn-glass-primary:hover {
+    filter: brightness(1.08);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.15) inset,
+      0 6px 28px rgba(79, 70, 229, 0.45);
+  }
+
+  .btn-glass-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-glass-ghost {
+    @apply rounded-xl px-4 py-2.5 text-sm font-semibold transition;
+    color: rgb(226 232 240);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  .btn-glass-ghost:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: 0 0 20px rgba(255, 255, 255, 0.06);
+  }
+
+  /* Table shell used inside pages */
+  .glass-table-wrap {
+    @apply overflow-hidden;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+}
+
+/* ——— Readability: pages still use Tailwind slate-*; remap inside glass main ——— */
+@layer utilities {
+  .app-main-glass .text-slate-900,
+  .app-main-glass .text-slate-800 {
+    color: rgb(248 250 252) !important;
+  }
+
+  .app-main-glass .text-slate-700 {
+    color: rgb(226 232 240) !important;
+  }
+
+  .app-main-glass .text-slate-600 {
+    color: rgb(203 213 225) !important;
+  }
+
+  .app-main-glass .text-slate-500 {
+    color: rgb(148 163 184) !important;
+  }
+
+  .app-main-glass .border-slate-200,
+  .app-main-glass .border-slate-100 {
+    border-color: rgba(255, 255, 255, 0.12) !important;
+  }
+
+  .app-main-glass .bg-slate-50,
+  .app-main-glass .bg-slate-50\/80 {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+  }
+
+  .app-main-glass .bg-white {
+    background-color: rgba(255, 255, 255, 0.07) !important;
+  }
+
+  .app-main-glass .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .app-main-glass table thead {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+  }
+
+  .app-main-glass table tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.07) !important;
+  }
+
+  /* Login / Register (outside main; same glass, light labels) */
+  .auth-surface .text-slate-900 {
+    color: rgb(248 250 252) !important;
+  }
+
+  .auth-surface .text-slate-700 {
+    color: rgba(226, 232, 240, 0.95) !important;
+  }
+
+  .auth-surface .text-slate-600 {
+    color: rgba(203, 213, 225, 0.92) !important;
+  }
+
+  .auth-surface .text-slate-500 {
+    color: rgba(148, 163, 184, 0.9) !important;
+  }
+
+  .auth-surface .border-slate-200 {
+    border-color: rgba(255, 255, 255, 0.14) !important;
+  }
+
+  .auth-surface .bg-white {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .auth-surface .bg-slate-900 {
+    background: linear-gradient(180deg, rgba(79, 70, 229, 0.95) 0%, rgba(67, 56, 202, 0.92) 100%) !important;
+    border: 1px solid rgba(165, 180, 252, 0.35) !important;
+  }
+}

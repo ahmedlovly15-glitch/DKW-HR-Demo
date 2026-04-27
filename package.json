@@ -1,0 +1,13 @@
+{
+  "name": "hrms-production",
+  "private": true,
+  "description": "Run HRMS API (hrms-production/backend) + Vite UI together. Do not use the legacy HR-Pro-System/backend folder for this UI.",
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "dev:api": "npm --prefix backend run dev",
+    "dev:web": "npm --prefix frontend run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
