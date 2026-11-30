@@ -884,7 +884,7 @@ const resources = {
         advances: 'السلف',
         leaves: 'الإجازات',
         payroll: 'الرواتب',
-        scratchResults: 'كروت الخدش',
+        scratchResults: 'خربش واكسب',
         groups: {
           overview: 'نظرة عامة',
           administration: 'الإدارة والأمان',
@@ -897,7 +897,7 @@ const resources = {
       language: { label: 'اللغة', en: 'English', ar: 'العربية' },
       pages: {
         scratchResults: {
-          title: 'كروت الخدش',
+          title: 'خربش واكسب',
           subtitle: 'العميل يفتح /scratch برقم الموبايل فقط، من غير حساب.',
           publicLink: 'لينك العميل',
           remaining: 'الباقي',

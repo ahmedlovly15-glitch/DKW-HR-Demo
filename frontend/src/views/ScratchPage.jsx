@@ -206,7 +206,7 @@ export function ScratchPage() {
 
   useEffect(() => {
     const previous = document.title
-    document.title = 'DKW Akademie | اكشط واربح'
+    document.title = 'DKW Akademie | خربش واكسب'
     return () => {
       document.title = previous
     }
@@ -304,10 +304,7 @@ export function ScratchPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-8">
-        <h1 className="text-center text-3xl font-black text-amber-300">اكشط واربح</h1>
-        <p className="mt-2 text-center text-sm leading-6 text-white/75">
-          أدخل رقم موبايلك المصري. كل رقم ليه كارت واحد، ونفس الرقم يرجّع نفس الكارت.
-        </p>
+        <h1 className="text-center text-3xl font-black text-amber-300">خربش واكسب</h1>
 
         {phase === 'finished' ? (
           <div className="mt-6 w-full rounded-3xl border border-white/10 bg-white/5 px-5 py-6 text-center">
