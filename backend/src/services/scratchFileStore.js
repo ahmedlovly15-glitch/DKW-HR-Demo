@@ -6,6 +6,7 @@ const {
   normalizeCustomerName,
   deckSummary,
   DECK_SIZE,
+  DECK_EPOCH,
   PRIORITY_TEXT,
   REVEAL_THRESHOLD,
   validityWindow,
@@ -78,7 +79,19 @@ async function loadDeck() {
   try {
     const raw = await fs.promises.readFile(file, 'utf8');
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length === DECK_SIZE) return parsed;
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      !Array.isArray(parsed) &&
+      parsed.epoch === DECK_EPOCH &&
+      Array.isArray(parsed.cards) &&
+      parsed.cards.length === DECK_SIZE
+    ) {
+      return parsed.cards;
+    }
+    const cards = buildDeckDocuments();
+    await saveDeck(cards);
+    return cards;
   } catch (err) {
     if (err?.code !== 'ENOENT') {
       // eslint-disable-next-line no-console
@@ -92,7 +105,7 @@ async function saveDeck(cards) {
   const file = statePath();
   await fs.promises.mkdir(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.tmp`;
-  await fs.promises.writeFile(tmp, JSON.stringify(cards));
+  await fs.promises.writeFile(tmp, JSON.stringify({ epoch: DECK_EPOCH, cards }));
   await fs.promises.rename(tmp, file);
 }
 

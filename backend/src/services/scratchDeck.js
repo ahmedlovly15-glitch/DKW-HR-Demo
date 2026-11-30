@@ -15,6 +15,8 @@ const PRIZE_PLAN = [
 ];
 
 const DECK_SIZE = PRIZE_PLAN.reduce((sum, prize) => sum + prize.count, 0);
+// Bump this to throw away every earlier play and start a fresh deck.
+const DECK_EPOCH = 2;
 const REVEAL_THRESHOLD = 50;
 const PRIORITY_TEXT = 'وليك الأولوية';
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -81,6 +83,7 @@ function buildDeckDocuments() {
       code: codeForSlot(slot),
       phone: null,
       customerName: null,
+      deckEpoch: DECK_EPOCH,
       assignedAt: null,
       revealedAt: null,
       scratchPercent: 0,
@@ -172,8 +175,9 @@ let deckPromise = null;
 
 async function seedDeck() {
   await ScratchCard.init();
-  const count = await ScratchCard.countDocuments();
-  if (count >= DECK_SIZE) return;
+  const ready = await ScratchCard.countDocuments({ deckEpoch: DECK_EPOCH });
+  if (ready >= DECK_SIZE) return;
+  await ScratchCard.deleteMany({});
   const docs = buildDeckDocuments();
   try {
     await ScratchCard.insertMany(docs, { ordered: false });
@@ -329,6 +333,7 @@ async function listScratchCards() {
 module.exports = {
   PRIZE_PLAN,
   DECK_SIZE,
+  DECK_EPOCH,
   REVEAL_THRESHOLD,
   PRIORITY_TEXT,
   buildDeckDocuments,
