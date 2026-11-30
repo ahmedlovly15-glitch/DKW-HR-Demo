@@ -3,6 +3,8 @@ const path = require('path');
 const {
   buildDeckDocuments,
   normalizeEgyptianMobile,
+  normalizeCustomerName,
+  deckSummary,
   DECK_SIZE,
   PRIORITY_TEXT,
   REVEAL_THRESHOLD,
@@ -35,6 +37,7 @@ function toPublic(card) {
       status: 'ready',
       revealed: false,
       phone: card.phone,
+      customerName: card.customerName || null,
     };
   }
   return {
@@ -42,6 +45,7 @@ function toPublic(card) {
     status: 'revealed',
     revealed: true,
     phone: card.phone,
+    customerName: card.customerName || null,
     discountPercent: card.discountPercent,
     discountLabel: discountLabel(card.discountPercent),
     gift: card.gift || null,
@@ -57,6 +61,15 @@ function invalidPhone() {
     ok: false,
     status: 'invalid_phone',
     error: 'أدخل رقم موبايل مصري صحيح',
+  };
+}
+
+function invalidName() {
+  return {
+    httpStatus: 400,
+    ok: false,
+    status: 'invalid_name',
+    error: 'اكتب اسمك',
   };
 }
 
@@ -83,14 +96,22 @@ async function saveDeck(cards) {
   await fs.promises.rename(tmp, file);
 }
 
-async function playScratch(rawPhone) {
+async function playScratch(rawPhone, rawName) {
   return enqueue(async () => {
     const phone = normalizeEgyptianMobile(rawPhone);
     if (!phone) return invalidPhone();
+    const name = normalizeCustomerName(rawName);
+    if (!name) return invalidName();
 
     const cards = await loadDeck();
     const existing = cards.find((card) => card.phone === phone);
-    if (existing) return toPublic(existing);
+    if (existing) {
+      if (!existing.customerName) {
+        existing.customerName = name;
+        await saveDeck(cards);
+      }
+      return toPublic(existing);
+    }
 
     const next = cards
       .filter((card) => !card.phone)
@@ -104,6 +125,7 @@ async function playScratch(rawPhone) {
     }
 
     next.phone = phone;
+    next.customerName = name;
     next.assignedAt = new Date().toISOString();
     await saveDeck(cards);
     return toPublic(next);
@@ -149,16 +171,11 @@ async function revealScratch(rawPhone, scratchPercent) {
 async function listScratchCards() {
   return enqueue(async () => {
     const cards = (await loadDeck()).slice().sort((left, right) => left.slot - right.slot);
-    const assigned = cards.filter((card) => card.phone).length;
-    const revealed = cards.filter((card) => card.revealedAt).length;
     return {
-      ok: true,
-      total: cards.length,
-      assigned,
-      revealed,
-      remaining: cards.length - assigned,
+      ...deckSummary(cards),
       cards: cards.map((card) => ({
         slot: card.slot,
+        customerName: card.customerName || null,
         phone: card.phone || null,
         discountPercent: card.discountPercent,
         discountLabel: discountLabel(card.discountPercent),

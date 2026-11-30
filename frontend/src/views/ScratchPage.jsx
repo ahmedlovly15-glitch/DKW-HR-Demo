@@ -199,7 +199,9 @@ function PrizeFace({ prize }) {
 }
 
 export function ScratchPage() {
+  const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [serverName, setServerName] = useState('')
   const [serverPhone, setServerPhone] = useState('')
   const [phase, setPhase] = useState('form')
   const [prize, setPrize] = useState(null)
@@ -219,6 +221,11 @@ export function ScratchPage() {
   async function onSubmit(event) {
     event.preventDefault()
     setError('')
+    const trimmedName = name.trim()
+    if (trimmedName.length < 2) {
+      setError('اكتب اسمك')
+      return
+    }
     const normalized = normalizeEgyptianMobile(phone)
     if (!normalized) {
       setError('أدخل رقم موبايل مصري صحيح')
@@ -226,13 +233,15 @@ export function ScratchPage() {
     }
     setPhase('loading')
     try {
-      const { data } = await api.post('/scratch/play', { phone: normalized })
+      const { data } = await api.post('/scratch/play', { phone: normalized, name: trimmedName })
       if (data.status === 'finished') {
         setPrize(null)
+        setServerName('')
         setServerPhone('')
         setPhase('finished')
         return
       }
+      setServerName(data.customerName || trimmedName)
       setServerPhone(data.phone || normalized)
       setProgress(0)
       progressRef.current = 0
@@ -315,6 +324,18 @@ export function ScratchPage() {
 
           {phase === 'form' || phase === 'finished' || phase === 'loading' ? (
             <form onSubmit={onSubmit} className="mt-6 w-full space-y-3">
+              <label className="block text-sm font-medium" htmlFor="scratch-name">
+                الاسم
+              </label>
+              <input
+                id="scratch-name"
+                className="w-full rounded-2xl border border-[#1a1208]/20 bg-white/70 px-4 py-3 text-center text-lg text-[#1a1208] outline-none placeholder:text-[#1a1208]/40 focus:border-[#1a1208]"
+                autoComplete="name"
+                placeholder="اسمك"
+                maxLength={40}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
               <label className="block text-sm font-medium" htmlFor="scratch-phone">
                 رقم الموبايل
               </label>
@@ -342,8 +363,11 @@ export function ScratchPage() {
 
           {showCard ? (
             <div className="mt-6 w-full">
-              <div className="mb-3 text-center text-sm" dir="ltr">
-                {formatMobile(serverPhone)}
+              <div className="mb-3 text-center">
+                {serverName ? <div className="text-base font-bold">{serverName}</div> : null}
+                <div className="text-sm" dir="ltr">
+                  {formatMobile(serverPhone)}
+                </div>
               </div>
               <div className="relative mx-auto h-64 w-full max-w-[360px] overflow-hidden rounded-[28px] border border-[#1a1208]/25 bg-[#ffe08a] shadow-[0_20px_60px_rgba(26,18,8,0.28)]">
                 {phase === 'revealed' && prize ? (

@@ -28,6 +28,7 @@ const EmployeeProfilePage = lazy(() =>
   import('../views/EmployeeProfilePage.jsx').then((m) => ({ default: m.EmployeeProfilePage }))
 )
 const ScratchPage = lazy(() => import('../views/ScratchPage.jsx').then((m) => ({ default: m.ScratchPage })))
+const ScratchDeskPage = lazy(() => import('../views/ScratchDeskPage.jsx').then((m) => ({ default: m.ScratchDeskPage })))
 const ScratchResultsPage = lazy(() =>
   import('../views/ScratchResultsPage.jsx').then((m) => ({ default: m.ScratchResultsPage }))
 )
@@ -46,6 +47,7 @@ export function AppRouter() {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/scratch" element={<ScratchPage />} />
+        <Route path="/scratch-desk" element={<ScratchDeskPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 

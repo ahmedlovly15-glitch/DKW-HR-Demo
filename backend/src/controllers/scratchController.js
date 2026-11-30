@@ -18,7 +18,7 @@ function send(res, result) {
 
 async function play(req, res, next) {
   try {
-    send(res, await activeStore().playScratch(req.body?.phone));
+    send(res, await activeStore().playScratch(req.body?.phone, req.body?.name));
   } catch (err) {
     next(err);
   }
@@ -40,4 +40,34 @@ async function listCards(req, res, next) {
   }
 }
 
-module.exports = { play, reveal, listCards };
+async function desk(req, res, next) {
+  try {
+    const summary = await activeStore().listScratchCards();
+    const players = (summary.cards || [])
+      .filter((card) => card.phone)
+      .map((card) => ({
+        slot: card.slot,
+        customerName: card.customerName || null,
+        phone: card.phone,
+        discountPercent: card.discountPercent,
+        discountLabel: card.discountLabel,
+        gift: card.gift || null,
+        revealed: Boolean(card.revealed),
+        assignedAt: card.assignedAt || null,
+        revealedAt: card.revealedAt || null,
+      }));
+    send(res, {
+      ok: true,
+      total: summary.total,
+      used: summary.used,
+      revealed: summary.revealed,
+      remaining: summary.remaining,
+      byDiscount: summary.byDiscount,
+      players,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { play, reveal, listCards, desk };

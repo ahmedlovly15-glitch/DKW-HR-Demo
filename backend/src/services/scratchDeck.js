@@ -80,6 +80,7 @@ function buildDeckDocuments() {
       gift: prize.gift,
       code: codeForSlot(slot),
       phone: null,
+      customerName: null,
       assignedAt: null,
       revealedAt: null,
       scratchPercent: 0,
@@ -101,6 +102,23 @@ function normalizeEgyptianMobile(input) {
   return digits;
 }
 
+function normalizeCustomerName(input) {
+  if (input == null) return null;
+  const name = String(input).replace(/\s+/g, ' ').trim();
+  if (name.length < 2 || name.length > 40) return null;
+  if (!/^[\p{L}][\p{L}\s.'’-]*$/u.test(name)) return null;
+  return name;
+}
+
+function invalidName() {
+  return {
+    httpStatus: 400,
+    ok: false,
+    status: 'invalid_name',
+    error: 'اكتب اسمك',
+  };
+}
+
 function validityWindow(revealedAt) {
   const start = new Date(revealedAt);
   const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
@@ -117,6 +135,7 @@ function toPublic(card) {
       status: 'ready',
       revealed: false,
       phone: card.phone,
+      customerName: card.customerName || null,
     };
   }
   return {
@@ -124,6 +143,7 @@ function toPublic(card) {
     status: 'revealed',
     revealed: true,
     phone: card.phone,
+    customerName: card.customerName || null,
     discountPercent: card.discountPercent,
     discountLabel: discountLabel(card.discountPercent),
     gift: card.gift || null,
@@ -178,7 +198,14 @@ function ensureScratchDeck() {
   return deckPromise;
 }
 
-async function playScratch(rawPhone) {
+async function rememberName(card, name) {
+  if (!card || card.customerName) return card;
+  card.customerName = name;
+  await card.save();
+  return card;
+}
+
+async function playScratch(rawPhone, rawName) {
   const phone = normalizeEgyptianMobile(rawPhone);
   if (!phone) {
     return {
@@ -188,15 +215,17 @@ async function playScratch(rawPhone) {
       error: 'أدخل رقم موبايل مصري صحيح',
     };
   }
+  const name = normalizeCustomerName(rawName);
+  if (!name) return invalidName();
 
   await ensureScratchDeck();
   const existing = await ScratchCard.findOne({ phone });
-  if (existing) return toPublic(existing);
+  if (existing) return toPublic(await rememberName(existing, name));
 
   try {
     const card = await ScratchCard.findOneAndUpdate(
       { phone: null },
-      { $set: { phone, assignedAt: new Date() } },
+      { $set: { phone, customerName: name, assignedAt: new Date() } },
       { sort: { slot: 1 }, returnDocument: 'after' }
     );
     if (!card) return finishedResult();
@@ -204,7 +233,7 @@ async function playScratch(rawPhone) {
   } catch (err) {
     if (!isDuplicateKey(err)) throw err;
     const again = await ScratchCard.findOne({ phone });
-    if (again) return toPublic(again);
+    if (again) return toPublic(await rememberName(again, name));
     throw err;
   }
 }
@@ -250,19 +279,40 @@ async function revealScratch(rawPhone, scratchPercent) {
   return toPublic(card);
 }
 
+function deckSummary(cards) {
+  const list = Array.isArray(cards) ? cards : [];
+  const assigned = list.filter((card) => card.phone).length;
+  const revealed = list.filter((card) => card.revealedAt).length;
+  const byDiscount = [10, 15, 20, 25].map((discountPercent) => {
+    const group = list.filter((card) => card.discountPercent === discountPercent);
+    const used = group.filter((card) => card.phone).length;
+    return {
+      discountPercent,
+      discountLabel: discountLabel(discountPercent),
+      total: group.length,
+      used,
+      remaining: group.length - used,
+    };
+  });
+  return {
+    ok: true,
+    total: list.length,
+    assigned,
+    used: assigned,
+    revealed,
+    remaining: list.length - assigned,
+    byDiscount,
+  };
+}
+
 async function listScratchCards() {
   await ensureScratchDeck();
   const cards = await ScratchCard.find().sort({ slot: 1 }).lean();
-  const assigned = cards.filter((card) => card.phone).length;
-  const revealed = cards.filter((card) => card.revealedAt).length;
   return {
-    ok: true,
-    total: cards.length,
-    assigned,
-    revealed,
-    remaining: cards.length - assigned,
+    ...deckSummary(cards),
     cards: cards.map((card) => ({
       slot: card.slot,
+      customerName: card.customerName || null,
       phone: card.phone || null,
       discountPercent: card.discountPercent,
       discountLabel: discountLabel(card.discountPercent),
@@ -283,6 +333,8 @@ module.exports = {
   PRIORITY_TEXT,
   buildDeckDocuments,
   normalizeEgyptianMobile,
+  normalizeCustomerName,
+  deckSummary,
   validityWindow,
   ensureScratchDeck,
   playScratch,

@@ -7,6 +7,7 @@ const scratchCardSchema = new mongoose.Schema(
     gift: { type: String, default: null },
     code: { type: String, required: true, unique: true },
     phone: { type: String, default: null },
+    customerName: { type: String, default: null },
     assignedAt: { type: Date, default: null },
     revealedAt: { type: Date, default: null },
     scratchPercent: { type: Number, default: 0 },

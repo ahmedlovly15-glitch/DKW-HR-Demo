@@ -12,6 +12,7 @@ const {
   PRIORITY_TEXT,
   buildDeckDocuments,
   normalizeEgyptianMobile,
+  normalizeCustomerName,
   playScratch,
   revealScratch,
   listScratchCards,
@@ -53,6 +54,20 @@ test('deck is 100 cards with the fixed prize mix and stable codes', () => {
   assert.deepEqual(actual, expected);
 });
 
+test('normalizes customer names and rejects everything else', () => {
+  assert.equal(normalizeCustomerName('  أحمد   علي  '), 'أحمد علي');
+  assert.equal(normalizeCustomerName('أب'), 'أب');
+  assert.equal(normalizeCustomerName("O'Brien"), "O'Brien");
+  assert.equal(normalizeCustomerName('O’Brien'), 'O’Brien');
+  assert.equal(normalizeCustomerName('Anne-Marie'), 'Anne-Marie');
+  assert.equal(normalizeCustomerName('أ'.repeat(40)), 'أ'.repeat(40));
+  assert.equal(normalizeCustomerName('أ'), null);
+  assert.equal(normalizeCustomerName('   '), null);
+  assert.equal(normalizeCustomerName('123'), null);
+  assert.equal(normalizeCustomerName('أ'.repeat(41)), null);
+  assert.equal(normalizeCustomerName(null), null);
+});
+
 test('normalizes Egyptian mobile numbers and rejects everything else', () => {
   assert.equal(normalizeEgyptianMobile('01012345678'), '01012345678');
   assert.equal(normalizeEgyptianMobile('010 1234 5678'), '01012345678');
@@ -92,25 +107,42 @@ test('play, reveal, and the finished deck', async () => {
   }
 
   try {
-    const first = await playScratch('01011111111');
+    const first = await playScratch('01011111111', 'أحمد علي');
     assert.equal(first.status, 'ready');
     assert.equal(first.revealed, false);
     assert.equal(first.phone, '01011111111');
+    assert.equal(first.customerName, 'أحمد علي');
     assert.equal(first.discountPercent, undefined);
     assert.equal(first.gift, undefined);
     assert.equal(first.code, undefined);
     assert.equal(JSON.stringify(first).includes('خصم'), false);
     assert.equal(JSON.stringify(first).includes(PRIORITY_TEXT), false);
 
-    const again = await playScratch('+20 101 111 1111');
+    const again = await playScratch('+20 101 111 1111', 'اسم مختلف');
+    assert.equal(again.customerName, 'أحمد علي');
     assert.deepEqual(again, first);
-    const arabic = await playScratch('٠١٠١١١١١١١١');
+    const arabic = await playScratch('٠١٠١١١١١١١١', '  أحمد   علي  ');
     assert.deepEqual(arabic, first);
 
+    const unnamed = await ScratchCard.findOne({ phone: '01011111111' });
+    unnamed.customerName = null;
+    await unnamed.save();
+    const filled = await playScratch('01011111111', 'منى حسن');
+    assert.equal(filled.customerName, 'منى حسن');
+    const kept = await playScratch('01011111111', 'اسم تاني');
+    assert.equal(kept.customerName, 'منى حسن');
+
+    const badName = await playScratch('01088888888', 'أ');
+    assert.equal(badName.httpStatus, 400);
+    assert.equal(badName.status, 'invalid_name');
+    assert.equal(badName.error, 'اكتب اسمك');
+    assert.equal(await ScratchCard.countDocuments({ phone: '01088888888' }), 0);
+
     const phone = '01122222222';
-    const [left, right] = await Promise.all([playScratch(phone), playScratch(phone)]);
+    const [left, right] = await Promise.all([playScratch(phone, 'سارة أحمد'), playScratch(phone, 'ليلى محمد')]);
     assert.equal(left.status, 'ready');
     assert.equal(right.status, 'ready');
+    assert.equal(left.customerName, right.customerName);
     assert.equal(await ScratchCard.countDocuments({ phone }), 1);
 
     const hidden = await revealScratch('01011111111', 49);
@@ -126,16 +158,22 @@ test('play, reveal, and the finished deck', async () => {
     assert.match(shown.code, /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
     if (shown.gift) assert.ok(['Note Book', 'Bin', 'ميدالية'].includes(shown.gift));
 
-    const replay = await playScratch('01011111111');
+    const replay = await playScratch('01011111111', 'اسم تاني');
+    assert.equal(replay.customerName, 'منى حسن');
     assert.equal(replay.code, shown.code);
     assert.equal(replay.discountLabel, shown.discountLabel);
     assert.equal(replay.gift, shown.gift);
     assert.equal(replay.priority, PRIORITY_TEXT);
 
-    const played = await post('/api/scratch/play', { phone: '01233333333' });
+    const played = await post('/api/scratch/play', { phone: '01233333333', name: 'ليلى حسن' });
     assert.equal(played.status, 200);
     assert.equal(played.body.revealed, false);
+    assert.equal(played.body.customerName, 'ليلى حسن');
     assert.equal(played.body.code, undefined);
+
+    const nameless = await post('/api/scratch/play', { phone: '01244444444', name: ' ' });
+    assert.equal(nameless.status, 400);
+    assert.equal(nameless.body.status, 'invalid_name');
 
     const tooSoon = await post('/api/scratch/reveal', { phone: '01233333333', scratchPercent: 10 });
     assert.equal(tooSoon.status, 400);
@@ -150,27 +188,43 @@ test('play, reveal, and the finished deck', async () => {
     const staff = await fetch(`http://127.0.0.1:${port}/api/scratch/cards`);
     assert.equal(staff.status, 401);
 
-    for (let i = 0; i < 97; i += 1) {
+    const deskRes = await fetch(`http://127.0.0.1:${port}/api/scratch/desk`);
+    assert.equal(deskRes.status, 200);
+    const deskText = await deskRes.text();
+    assert.equal(deskText.toLowerCase().includes('code'), false);
+    const desk = JSON.parse(deskText);
+    assert.equal(desk.ok, true);
+    assert.equal(desk.players.some((player) => player.phone === '01011111111' && player.customerName === 'منى حسن'), true);
+    assert.equal(desk.byDiscount.length, 4);
+    assert.equal(desk.players.some((player) => Object.prototype.hasOwnProperty.call(player, 'code')), false);
+
+    const taken = await ScratchCard.countDocuments({ phone: { $type: 'string' } });
+    for (let i = 0; i < 100 - taken; i += 1) {
       const nextPhone = `015${String(10000000 + i)}`;
-      const result = await playScratch(nextPhone);
+      const result = await playScratch(nextPhone, 'لاعب');
       assert.equal(result.status, 'ready', nextPhone);
     }
     assert.equal(await ScratchCard.countDocuments({ phone: { $type: 'string' } }), 100);
 
-    const extra = await playScratch('01099999999');
+    const extra = await playScratch('01099999999', 'زيادة');
     assert.equal(extra.status, 'finished');
     assert.match(extra.message, /انتهى العرض/);
     assert.equal(extra.code, undefined);
 
-    const original = await playScratch('01011111111');
+    const original = await playScratch('01011111111', 'اسم تاني');
     assert.equal(original.status, 'revealed');
+    assert.equal(original.customerName, 'منى حسن');
     assert.ok(original.code);
 
     const summary = await listScratchCards();
     assert.equal(summary.total, 100);
     assert.equal(summary.assigned, 100);
+    assert.equal(summary.used, 100);
     assert.equal(summary.remaining, 0);
     assert.equal(summary.revealed, 2);
+    assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), 100);
+    assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.used, 0), 100);
+    assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.remaining, 0), 0);
 
     const counts = new Map();
     for (const card of summary.cards) {

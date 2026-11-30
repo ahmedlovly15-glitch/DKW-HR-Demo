@@ -24,7 +24,7 @@ export function AuthProvider({ children }) {
         const url = String(err?.config?.url || '')
         const isLoginOrRegister =
           /\/auth\/login$/i.test(url) || /\/auth\/register-company$/i.test(url)
-        const isPublicScratch = /\/scratch\/(play|reveal)$/i.test(url)
+        const isPublicScratch = /\/scratch\/(play|reveal|desk)$/i.test(url)
         // Login failures and the public scratch card must not bounce the visitor to /login.
         if (status === 401 && !isLoginOrRegister && !isPublicScratch) {
           setAuth(null)

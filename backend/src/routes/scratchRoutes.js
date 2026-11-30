@@ -1,6 +1,6 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { play, reveal, listCards } = require('../controllers/scratchController');
+const { play, reveal, listCards, desk } = require('../controllers/scratchController');
 const { protect, requireRole } = require('../middleware/authMiddleware');
 
 const router = express.Router();
@@ -15,6 +15,7 @@ const scratchPublicLimiter = rateLimit({
 
 router.post('/play', scratchPublicLimiter, play);
 router.post('/reveal', scratchPublicLimiter, reveal);
+router.get('/desk', scratchPublicLimiter, desk);
 router.get('/cards', protect, requireRole('SuperAdmin', 'Admin', 'HR'), listCards);
 
 module.exports = router;
