@@ -1,15 +1,11 @@
 const mongoose = require('mongoose');
-const { playScratch, revealScratch, listScratchCards } = require('../services/scratchDeck');
+const mongoStore = require('../services/scratchDeck');
+const fileStore = require('../services/scratchFileStore');
 
-function databaseUnavailable(res) {
-  if (mongoose.connection.readyState === 1) return false;
-  res.setHeader('Cache-Control', 'no-store');
-  res.status(503).json({
-    ok: false,
-    status: 'unavailable',
-    error: 'الخدمة لسه بتوصل بقاعدة البيانات. استنى لحظة وحاول تاني.',
-  });
-  return true;
+function activeStore() {
+  // The saved Atlas host no longer exists. Keep the cards on disk until it does.
+  if (mongoose.connection.readyState === 1) return mongoStore;
+  return fileStore;
 }
 
 function send(res, result) {
@@ -22,8 +18,7 @@ function send(res, result) {
 
 async function play(req, res, next) {
   try {
-    if (databaseUnavailable(res)) return;
-    send(res, await playScratch(req.body?.phone));
+    send(res, await activeStore().playScratch(req.body?.phone));
   } catch (err) {
     next(err);
   }
@@ -31,8 +26,7 @@ async function play(req, res, next) {
 
 async function reveal(req, res, next) {
   try {
-    if (databaseUnavailable(res)) return;
-    send(res, await revealScratch(req.body?.phone, req.body?.scratchPercent));
+    send(res, await activeStore().revealScratch(req.body?.phone, req.body?.scratchPercent));
   } catch (err) {
     next(err);
   }
@@ -40,7 +34,7 @@ async function reveal(req, res, next) {
 
 async function listCards(req, res, next) {
   try {
-    send(res, await listScratchCards());
+    send(res, await activeStore().listScratchCards());
   } catch (err) {
     next(err);
   }
