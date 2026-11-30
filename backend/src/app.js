@@ -6,7 +6,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 
-const { connectDb } = require('./config/db');
+const { connectDb, mongoStatus } = require('./config/db');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const Company = require('./models/Company');
 const { seedData } = require('./utils/seedData');
@@ -111,6 +111,7 @@ app.get('/api/health', (req, res) => {
     apiRevision: 2,
     employeeProfile: true,
     features: { employeeProfile: true, scratch: true },
+    mongo: mongoStatus(),
     time: new Date().toISOString(),
   });
 });

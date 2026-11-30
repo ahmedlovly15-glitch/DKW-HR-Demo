@@ -2,6 +2,18 @@ const mongoose = require('mongoose');
 const path = require('path');
 const fs = require('fs');
 let memoryServer = null;
+let lastMongoError = '';
+
+function safeMongoMessage(err) {
+  return String(err?.message || err || '').replace(/mongodb(?:\+srv)?:\/\/\S+/gi, 'mongodb://[redacted]');
+}
+
+function mongoStatus() {
+  return {
+    connected: mongoose.connection.readyState === 1,
+    error: lastMongoError || undefined,
+  };
+}
 
 async function connectDb() {
   const uri = process.env.MONGO_URI;
@@ -17,16 +29,21 @@ async function connectDb() {
   for (let attempt = 1; ; attempt += 1) {
     try {
       if (mongoose.connection.readyState !== 0) {
-        await mongoose.disconnect().catch(() => {});
+        await Promise.race([
+          mongoose.disconnect().catch(() => {}),
+          new Promise((resolve) => setTimeout(resolve, 2000)),
+        ]);
       }
-      await mongoose.connect(uri, { serverSelectionTimeoutMS: timeout });
+      await mongoose.connect(uri, { serverSelectionTimeoutMS: timeout, family: 4 });
+      lastMongoError = '';
       return mongoose.connection;
     } catch (err) {
+      lastMongoError = safeMongoMessage(err);
       if (!production) {
         return connectEmbedded(err);
       }
       // eslint-disable-next-line no-console
-      console.error(`MongoDB connection attempt ${attempt} failed: ${err?.message || err}`);
+      console.error(`MongoDB connection attempt ${attempt} failed: ${lastMongoError}`);
       await new Promise((resolve) => setTimeout(resolve, 5000));
     }
   }
@@ -55,4 +72,4 @@ async function connectEmbedded(err) {
   return mongoose.connection;
 }
 
-module.exports = { connectDb };
+module.exports = { connectDb, mongoStatus };
