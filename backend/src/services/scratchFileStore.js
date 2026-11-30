@@ -6,6 +6,7 @@ const {
   DECK_SIZE,
   PRIORITY_TEXT,
   REVEAL_THRESHOLD,
+  validityWindow,
 } = require('./scratchDeck');
 
 let queue = Promise.resolve();
@@ -46,6 +47,7 @@ function toPublic(card) {
     gift: card.gift || null,
     code: card.code,
     priority: PRIORITY_TEXT,
+    ...validityWindow(card.revealedAt),
   };
 }
 

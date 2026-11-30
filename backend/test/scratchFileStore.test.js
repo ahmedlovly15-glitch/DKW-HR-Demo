@@ -38,6 +38,9 @@ test('file deck keeps one card per phone and reveals it after half a scratch', a
     const replay = await playScratch('01550103095');
     assert.equal(replay.code, shown.code);
     assert.equal(replay.status, 'revealed');
+    assert.equal(new Date(shown.validUntil).getTime() - new Date(shown.validFrom).getTime(), 24 * 60 * 60 * 1000);
+    assert.equal(replay.validFrom, shown.validFrom);
+    assert.equal(replay.validUntil, shown.validUntil);
   } finally {
     await fs.promises.rm(statePath, { force: true });
     await fs.promises.rm(`${statePath}.${process.pid}.tmp`, { force: true });

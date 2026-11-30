@@ -26,6 +26,19 @@ function formatMobile(phone) {
   return `${phone.slice(0, 3)} ${phone.slice(3, 7)} ${phone.slice(7)}`
 }
 
+function formatCairo(iso) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('ar-EG', {
+    timeZone: 'Africa/Cairo',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date)
+}
+
 function paintFoil(ctx, width, height) {
   ctx.save()
   ctx.globalCompositeOperation = 'source-over'
@@ -356,6 +369,13 @@ export function ScratchPage() {
               )}
               {phase === 'scratch' ? <ScratchFoil onProgress={onProgress} onHalf={onHalf} /> : null}
             </div>
+            {phase === 'revealed' && prize?.validFrom ? (
+              <div className="mx-auto mt-4 max-w-[360px] space-y-1 text-center text-sm leading-6 text-white/85">
+                <div>يبدأ {formatCairo(prize.validFrom)}</div>
+                <div>ينتهي {formatCairo(prize.validUntil)}</div>
+                <p className="pt-1 text-amber-200">الخصم يتطبق خلال 24 ساعة من ساعة التخربش</p>
+              </div>
+            ) : null}
             {phase === 'scratch' ? (
               <div className="mx-auto mt-3 h-1.5 w-full max-w-[360px] overflow-hidden rounded-full bg-white/10">
                 <div

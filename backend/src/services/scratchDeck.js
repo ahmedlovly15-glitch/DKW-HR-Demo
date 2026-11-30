@@ -101,6 +101,15 @@ function normalizeEgyptianMobile(input) {
   return digits;
 }
 
+function validityWindow(revealedAt) {
+  const start = new Date(revealedAt);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return {
+    validFrom: start.toISOString(),
+    validUntil: end.toISOString(),
+  };
+}
+
 function toPublic(card) {
   if (!card.revealedAt) {
     return {
@@ -120,6 +129,7 @@ function toPublic(card) {
     gift: card.gift || null,
     code: card.code,
     priority: PRIORITY_TEXT,
+    ...validityWindow(card.revealedAt),
   };
 }
 
@@ -273,6 +283,7 @@ module.exports = {
   PRIORITY_TEXT,
   buildDeckDocuments,
   normalizeEgyptianMobile,
+  validityWindow,
   ensureScratchDeck,
   playScratch,
   revealScratch,
