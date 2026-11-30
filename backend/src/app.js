@@ -29,11 +29,16 @@ const advanceRoutes = require('./routes/advanceRoutes');
 const reportsRoutes = require('./routes/reportsRoutes');
 const companyRoleRoutes = require('./routes/companyRoleRoutes');
 const auditRoutes = require('./routes/auditRoutes');
+const scratchRoutes = require('./routes/scratchRoutes');
+const { ensureScratchDeck } = require('./services/scratchDeck');
 
 const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./docs/swagger');
 
 const app = express();
+
+// Render (and other hosts) terminate TLS and forward the client IP.
+app.set('trust proxy', 1);
 
 connectDb()
   .then(() => {
@@ -55,6 +60,11 @@ connectDb()
         })
         .catch(() => {});
     }
+
+    ensureScratchDeck().catch((err) => {
+      // eslint-disable-next-line no-console
+      console.error('Scratch deck setup failed', err?.message || err);
+    });
   })
   .catch((err) => {
     // eslint-disable-next-line no-console
@@ -68,7 +78,9 @@ const allowedOrigins = String(process.env.CORS_ORIGIN || '')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
-const origins = allowedOrigins.length ? allowedOrigins : defaultOrigins;
+const origins = (allowedOrigins.length ? allowedOrigins : defaultOrigins).slice();
+const productionWebOrigin = 'https://dkw-hr-demo-web.onrender.com';
+if (!origins.includes(productionWebOrigin)) origins.push(productionWebOrigin);
 
 app.use(
   cors({
@@ -98,7 +110,7 @@ app.get('/api/health', (req, res) => {
     name: 'hrms-production',
     apiRevision: 2,
     employeeProfile: true,
-    features: { employeeProfile: true },
+    features: { employeeProfile: true, scratch: true },
     time: new Date().toISOString(),
   });
 });
@@ -123,6 +135,7 @@ app.use('/api/advances', advanceRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/company-roles', companyRoleRoutes);
 app.use('/api/audit-logs', auditRoutes);
+app.use('/api/scratch', scratchRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

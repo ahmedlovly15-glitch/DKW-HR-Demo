@@ -21,6 +21,7 @@ const navGroups = [
       { to: '/company-roles', key: 'nav.companyRoles', roles: ['Admin'], perm: 'roles.manage' },
       { to: '/audit-logs', key: 'nav.auditLogs', roles: ['Admin', 'HR'], perm: 'audit.read' },
       { to: '/settings', key: 'nav.settings', roles: ['Admin', 'HR'], perm: 'company.manage' },
+      { to: '/scratch-results', key: 'nav.scratchResults', roles: ['Admin', 'HR', 'SuperAdmin'] },
     ],
   },
   {

@@ -24,8 +24,9 @@ export function AuthProvider({ children }) {
         const url = String(err?.config?.url || '')
         const isLoginOrRegister =
           /\/auth\/login$/i.test(url) || /\/auth\/register-company$/i.test(url)
-        // Wrong password on login returns 401 — do not redirect (would hide the error / feel "stuck").
-        if (status === 401 && !isLoginOrRegister) {
+        const isPublicScratch = /\/scratch\/(play|reveal)$/i.test(url)
+        // Login failures and the public scratch card must not bounce the visitor to /login.
+        if (status === 401 && !isLoginOrRegister && !isPublicScratch) {
           setAuth(null)
           if (typeof window !== 'undefined') window.location.href = '/login'
         }

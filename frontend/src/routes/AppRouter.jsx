@@ -27,6 +27,10 @@ const AuditLogsPage = lazy(() => import('../views/AuditLogsPage.jsx').then((m) =
 const EmployeeProfilePage = lazy(() =>
   import('../views/EmployeeProfilePage.jsx').then((m) => ({ default: m.EmployeeProfilePage }))
 )
+const ScratchPage = lazy(() => import('../views/ScratchPage.jsx').then((m) => ({ default: m.ScratchPage })))
+const ScratchResultsPage = lazy(() =>
+  import('../views/ScratchResultsPage.jsx').then((m) => ({ default: m.ScratchResultsPage }))
+)
 
 function RouteFallback() {
   const { t } = useTranslation()
@@ -41,6 +45,7 @@ export function AppRouter() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
+        <Route path="/scratch" element={<ScratchPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
@@ -73,6 +78,9 @@ export function AppRouter() {
             </Route>
             <Route element={<ProtectedRoute roles={['Admin', 'HR']} permission="attendance.read" />}>
               <Route path="/attendance" element={<AttendancePage />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={['Admin', 'HR', 'SuperAdmin']} />}>
+              <Route path="/scratch-results" element={<ScratchResultsPage />} />
             </Route>
             <Route path="/leaves" element={<LeavesPage />} />
             <Route path="/payroll" element={<PayrollPage />} />
