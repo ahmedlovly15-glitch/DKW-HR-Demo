@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../lib/api'
 
-/**
- * The original Akademie logo attachment is not in this workspace.
- * `company-watermark.png` is the same DKW Akademie mark already shipped with the HR app.
- */
-const logoUrl = `${import.meta.env.BASE_URL}company-watermark.png`
+const logoUrl = `${import.meta.env.BASE_URL}dkw-tanta-theme.jpg`
 
 function normalizeEgyptianMobile(input) {
   if (input == null) return null
@@ -193,15 +189,11 @@ function ScratchFoil({ onProgress, onHalf }) {
 
 function PrizeFace({ prize }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center px-5 py-6 text-center">
-      <div className="text-sm font-medium text-amber-100/80">جائزتك</div>
-      <div className="mt-1 text-4xl font-black tracking-tight text-amber-300">{prize.discountLabel}</div>
-      {prize.gift ? <div className="mt-2 text-xl font-semibold text-white">هدية: {prize.gift}</div> : null}
-      <div className="mt-4 text-xs text-amber-100/70">الكود</div>
-      <div className="mt-1 rounded-2xl bg-black/50 px-4 py-2 font-mono text-2xl font-bold tracking-[0.28em] text-white">
-        {prize.code}
-      </div>
-      <div className="mt-4 rounded-full bg-amber-400 px-4 py-1.5 text-sm font-black text-black">وليك الأولوية</div>
+    <div className="flex h-full flex-col items-center justify-center px-5 py-6 text-center text-[#1a1208]">
+      <div className="text-sm font-medium">جائزتك</div>
+      <div className="mt-1 text-4xl font-black tracking-tight">{prize.discountLabel}</div>
+      {prize.gift ? <div className="mt-2 text-xl font-semibold">هدية: {prize.gift}</div> : null}
+      <div className="mt-4 rounded-full bg-[#1a1208] px-4 py-1.5 text-sm font-black text-[#f6b400]">وليك الأولوية</div>
     </div>
   )
 }
@@ -213,7 +205,6 @@ export function ScratchPage() {
   const [prize, setPrize] = useState(null)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState(0)
-  const [copied, setCopied] = useState(false)
   const progressRef = useRef(0)
   const revealingRef = useRef(false)
 
@@ -228,7 +219,6 @@ export function ScratchPage() {
   async function onSubmit(event) {
     event.preventDefault()
     setError('')
-    setCopied(false)
     const normalized = normalizeEgyptianMobile(phone)
     if (!normalized) {
       setError('أدخل رقم موبايل مصري صحيح')
@@ -293,123 +283,113 @@ export function ScratchPage() {
     setProgress(Math.min(100, pct))
   }
 
-  async function copyCode() {
-    if (!prize?.code) return
-    try {
-      await navigator.clipboard.writeText(prize.code)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-  }
-
   const showCard = phase === 'scratch' || phase === 'revealed'
 
   return (
-    <div dir="rtl" lang="ar" className="min-h-screen bg-[#070708] text-white">
-      <header className="flex w-full items-center justify-center bg-black px-4 py-3">
-        <img
-          src={logoUrl}
-          alt="DKW Akademie"
-          className="h-28 w-28 object-contain sm:h-32 sm:w-32"
-          draggable={false}
-        />
-      </header>
+    <div dir="rtl" lang="ar" className="relative min-h-screen overflow-hidden bg-[#f6b400] text-[#1a1208]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-20"
+        style={{ backgroundImage: `url(${logoUrl})` }}
+      />
+      <div className="relative">
+        <header className="flex w-full items-center justify-center px-4 py-3">
+          <img
+            src={logoUrl}
+            alt="DKW Akademie فرع طنطا"
+            className="h-28 w-28 rounded-2xl object-cover shadow-md sm:h-32 sm:w-32"
+            draggable={false}
+          />
+        </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-8">
-        <h1 className="text-center text-3xl font-black text-amber-300">خربش واكسب</h1>
+        <main className="mx-auto flex w-full max-w-md flex-col items-center px-4 py-8">
+          <h1 className="text-center text-3xl font-black">خربش واكسب</h1>
+          <p className="mt-1 text-center text-lg font-bold">فرع طنطا</p>
 
-        {phase === 'finished' ? (
-          <div className="mt-6 w-full rounded-3xl border border-white/10 bg-white/5 px-5 py-6 text-center">
-            <div className="text-xl font-bold">انتهى العرض</div>
-            <p className="mt-2 text-sm leading-6 text-white/75">كل الكروت اتوزعت. لو لعبت قبل كده، اكتب نفس الرقم عشان تشوف كرتك.</p>
-          </div>
-        ) : null}
-
-        {phase === 'form' || phase === 'finished' || phase === 'loading' ? (
-          <form onSubmit={onSubmit} className="mt-6 w-full space-y-3">
-            <label className="block text-sm font-medium text-white/80" htmlFor="scratch-phone">
-              رقم الموبايل
-            </label>
-            <input
-              id="scratch-phone"
-              className="w-full rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-center text-lg tracking-wider text-white outline-none focus:border-amber-300"
-              dir="ltr"
-              inputMode="tel"
-              autoComplete="tel"
-              placeholder="01xxxxxxxxx"
-              maxLength={20}
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-            />
-            {error ? <div className="rounded-2xl bg-rose-500/15 px-3 py-2 text-sm text-rose-100">{error}</div> : null}
-            <button
-              type="submit"
-              disabled={phase === 'loading'}
-              className="w-full rounded-2xl bg-amber-400 px-4 py-3 text-base font-black text-black disabled:opacity-60"
-            >
-              {phase === 'loading' ? 'لحظات...' : 'ابدأ الخدش'}
-            </button>
-          </form>
-        ) : null}
-
-        {showCard ? (
-          <div className="mt-6 w-full">
-            <div className="mb-3 text-center text-sm text-white/70" dir="ltr">
-              {formatMobile(serverPhone)}
+          {phase === 'finished' ? (
+            <div className="mt-6 w-full rounded-3xl border border-[#1a1208]/15 bg-white/35 px-5 py-6 text-center">
+              <div className="text-xl font-bold">انتهى العرض</div>
+              <p className="mt-2 text-sm leading-6">كل الكروت اتوزعت. لو لعبت قبل كده، اكتب نفس الرقم عشان تشوف كرتك.</p>
             </div>
-            <div className="relative mx-auto h-64 w-full max-w-[360px] overflow-hidden rounded-[28px] border border-amber-200/40 bg-[radial-gradient(circle_at_top,#3a2712,#120c08_70%)] shadow-[0_20px_60px_rgba(0,0,0,0.45)]">
-              {phase === 'revealed' && prize ? (
-                <PrizeFace prize={prize} />
-              ) : (
-                <div className="flex h-full flex-col items-center justify-center text-amber-100/80">
-                  <div className="text-5xl font-black text-amber-200/90">؟</div>
-                  <div className="mt-2 text-sm">جائزتك تحت الطبقة</div>
+          ) : null}
+
+          {phase === 'form' || phase === 'finished' || phase === 'loading' ? (
+            <form onSubmit={onSubmit} className="mt-6 w-full space-y-3">
+              <label className="block text-sm font-medium" htmlFor="scratch-phone">
+                رقم الموبايل
+              </label>
+              <input
+                id="scratch-phone"
+                className="w-full rounded-2xl border border-[#1a1208]/20 bg-white/70 px-4 py-3 text-center text-lg tracking-wider text-[#1a1208] outline-none placeholder:text-[#1a1208]/40 focus:border-[#1a1208]"
+                dir="ltr"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="01xxxxxxxxx"
+                maxLength={20}
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+              />
+              {error ? <div className="rounded-2xl bg-rose-950/10 px-3 py-2 text-sm text-rose-950">{error}</div> : null}
+              <button
+                type="submit"
+                disabled={phase === 'loading'}
+                className="w-full rounded-2xl bg-[#1a1208] px-4 py-3 text-base font-black text-[#f6b400] disabled:opacity-60"
+              >
+                {phase === 'loading' ? 'لحظات...' : 'ابدأ الخدش'}
+              </button>
+            </form>
+          ) : null}
+
+          {showCard ? (
+            <div className="mt-6 w-full">
+              <div className="mb-3 text-center text-sm" dir="ltr">
+                {formatMobile(serverPhone)}
+              </div>
+              <div className="relative mx-auto h-64 w-full max-w-[360px] overflow-hidden rounded-[28px] border border-[#1a1208]/25 bg-[#ffe08a] shadow-[0_20px_60px_rgba(26,18,8,0.28)]">
+                {phase === 'revealed' && prize ? (
+                  <PrizeFace prize={prize} />
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center text-[#1a1208]">
+                    <div className="text-5xl font-black">؟</div>
+                    <div className="mt-2 text-sm">جائزتك تحت الطبقة</div>
+                  </div>
+                )}
+                {phase === 'scratch' ? <ScratchFoil onProgress={onProgress} onHalf={onHalf} /> : null}
+              </div>
+              {phase === 'revealed' && prize?.validFrom ? (
+                <div className="mx-auto mt-4 max-w-[360px] space-y-1 text-center text-sm leading-6">
+                  <div>يبدأ {formatCairo(prize.validFrom)}</div>
+                  <div>ينتهي {formatCairo(prize.validUntil)}</div>
+                  <p className="pt-1 font-semibold">الخصم يتطبق خلال 24 ساعة من ساعة التخربش</p>
+                  <p className="font-semibold">اخد سكرين شوت بس</p>
                 </div>
-              )}
-              {phase === 'scratch' ? <ScratchFoil onProgress={onProgress} onHalf={onHalf} /> : null}
-            </div>
-            {phase === 'revealed' && prize?.validFrom ? (
-              <div className="mx-auto mt-4 max-w-[360px] space-y-1 text-center text-sm leading-6 text-white/85">
-                <div>يبدأ {formatCairo(prize.validFrom)}</div>
-                <div>ينتهي {formatCairo(prize.validUntil)}</div>
-                <p className="pt-1 text-amber-200">الخصم يتطبق خلال 24 ساعة من ساعة التخربش</p>
-              </div>
-            ) : null}
-            {phase === 'scratch' ? (
-              <div className="mx-auto mt-3 h-1.5 w-full max-w-[360px] overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-amber-400 transition-[width] duration-150"
-                  style={{ width: `${Math.min(100, progress)}%` }}
-                />
-              </div>
-            ) : null}
-            {error ? <div className="mt-3 rounded-2xl bg-rose-500/15 px-3 py-2 text-center text-sm text-rose-100">{error}</div> : null}
-            {phase === 'revealed' && prize ? (
+              ) : null}
+              {phase === 'scratch' ? (
+                <div className="mx-auto mt-3 h-1.5 w-full max-w-[360px] overflow-hidden rounded-full bg-[#1a1208]/15">
+                  <div
+                    className="h-full rounded-full bg-[#1a1208] transition-[width] duration-150"
+                    style={{ width: `${Math.min(100, progress)}%` }}
+                  />
+                </div>
+              ) : null}
+              {error ? <div className="mt-3 rounded-2xl bg-rose-950/10 px-3 py-2 text-center text-sm text-rose-950">{error}</div> : null}
+              {phase === 'scratch' ? (
+                <p className="mt-3 text-center text-xs leading-5">اكشط بإيدك لحد ما يتشال حوالي نص الغطا.</p>
+              ) : null}
               <button
                 type="button"
-                onClick={copyCode}
-                className="mx-auto mt-4 block rounded-2xl border border-white/15 px-4 py-2 text-sm font-semibold text-white"
+                className="mx-auto mt-4 block text-sm underline"
+                onClick={() => {
+                  setPhase('form')
+                  setError('')
+                }}
               >
-                {copied ? 'اتنسخ الكود' : 'نسخ الكود'}
+                تغيير الرقم
               </button>
-            ) : (
-              <p className="mt-3 text-center text-xs leading-5 text-white/55">اكشط بإيدك لحد ما يتشال حوالي نص الغطا.</p>
-            )}
-            <button
-              type="button"
-              className="mx-auto mt-4 block text-sm text-white/60 underline"
-              onClick={() => {
-                setPhase('form')
-                setError('')
-                setCopied(false)
-              }}
-            >
-              تغيير الرقم
-            </button>
-          </div>
-        ) : null}
-      </main>
+            </div>
+          ) : null}
+        </main>
+      </div>
     </div>
   )
 }
