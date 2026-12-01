@@ -124,7 +124,7 @@ function invalidName() {
 
 function validityWindow(revealedAt) {
   const start = new Date(revealedAt);
-  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  const end = new Date(start.getTime() + 48 * 60 * 60 * 1000);
   return {
     validFrom: start.toISOString(),
     validUntil: end.toISOString(),

@@ -384,7 +384,7 @@ export function ScratchPage() {
                 <div className="mx-auto mt-4 max-w-[360px] space-y-1 text-center text-sm leading-6">
                   <div>يبدأ {formatCairo(prize.validFrom)}</div>
                   <div>ينتهي {formatCairo(prize.validUntil)}</div>
-                  <p className="pt-1 font-semibold">الخصم يتطبق خلال 24 ساعة من ساعة التخربش</p>
+                  <p className="pt-1 font-semibold">الخصم يتطبق خلال 48 ساعة من ساعة التخربش</p>
                   <p className="font-semibold">اخد سكرين شوت بس</p>
                 </div>
               ) : null}

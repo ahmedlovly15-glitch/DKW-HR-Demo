@@ -55,7 +55,7 @@ test('file deck keeps one card per phone and reveals it after half a scratch', a
     assert.equal(replay.code, shown.code);
     assert.equal(replay.customerName, 'نور محمد');
     assert.equal(replay.status, 'revealed');
-    assert.equal(new Date(shown.validUntil).getTime() - new Date(shown.validFrom).getTime(), 24 * 60 * 60 * 1000);
+    assert.equal(new Date(shown.validUntil).getTime() - new Date(shown.validFrom).getTime(), 48 * 60 * 60 * 1000);
     assert.equal(replay.validFrom, shown.validFrom);
     assert.equal(replay.validUntil, shown.validUntil);
 
