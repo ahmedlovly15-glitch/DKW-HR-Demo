@@ -88,8 +88,8 @@ test('deck is 102 cards with the fixed prize mix and stable codes', () => {
   const fresh = deckSummary(docs);
   const ten = fresh.byDiscount.find((row) => row.discountPercent === 10);
   assert.equal(ten.total, 65);
-  assert.equal(ten.used, 1);
-  assert.equal(ten.remaining, 64);
+  assert.equal(ten.used, 2);
+  assert.equal(ten.remaining, 63);
   const twenty = fresh.byDiscount.find((row) => row.discountPercent === 20);
   assert.equal(twenty.total, 3);
   assert.equal(twenty.remaining, 3);
@@ -99,8 +99,8 @@ test('deck is 102 cards with the fixed prize mix and stable codes', () => {
   assert.equal(twentyFive.remaining, 2);
   const bin = fresh.byPrize.find((row) => row.discountPercent === 10 && row.gift === 'Bin');
   assert.equal(bin.total, 10);
-  assert.equal(bin.used, 1);
-  assert.equal(bin.remaining, 9);
+  assert.equal(bin.used, 2);
+  assert.equal(bin.remaining, 8);
 });
 
 test('normalizes customer names and rejects everything else', () => {

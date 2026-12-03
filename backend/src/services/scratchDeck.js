@@ -207,6 +207,8 @@ function applyRecordedPlays(docs) {
   bins[0].revealedAt = BIN_WIN.revealedAt;
   bins[0].scratchPercent = 100;
   bins[0].spent = false;
+  if (bins.length < 2) throw new Error('Missing the second 10% bin card');
+  bins[1].spent = true;
 
   const highCards = docs
     .filter((doc) => doc.discountPercent === 25 && !doc.gift)
