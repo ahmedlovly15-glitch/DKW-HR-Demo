@@ -2,7 +2,7 @@ const ScratchCard = require('../models/ScratchCard');
 
 /** Fixed promo deck. Counts are part of the offer and must stay at 100. */
 const PRIZE_PLAN = [
-  { count: 25, discountPercent: 10, gift: null },
+  { count: 27, discountPercent: 10, gift: null },
   { count: 15, discountPercent: 10, gift: 'Note Book' },
   { count: 10, discountPercent: 10, gift: 'Bin' },
   { count: 10, discountPercent: 10, gift: 'ميدالية' },
@@ -11,16 +11,18 @@ const PRIZE_PLAN = [
   { count: 5, discountPercent: 15, gift: 'Bin' },
   { count: 5, discountPercent: 15, gift: 'ميدالية' },
   { count: 5, discountPercent: 20, gift: null },
-  { count: 5, discountPercent: 25, gift: null },
+  { count: 3, discountPercent: 25, gift: null },
 ];
 
 const DECK_SIZE = PRIZE_PLAN.reduce((sum, prize) => sum + prize.count, 0);
 // Bump this to throw away every earlier play and start a fresh deck.
-const DECK_EPOCH = 2;
+const DECK_EPOCH = 3;
 const REVEAL_THRESHOLD = 50;
 const PRIORITY_TEXT = 'وليك الأولوية';
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-const SHUFFLE_SEED = 0xd6a11e;
+const SHUFFLE_SEED = 0x51a7c3;
+const OPENING_TEN_ONLY = 30;
+const HIGH_FROM_SLOT = 61;
 
 if (DECK_SIZE !== 100) {
   throw new Error(`Scratch deck must contain 100 cards, got ${DECK_SIZE}`);
@@ -66,15 +68,89 @@ function discountLabel(percent) {
   return `خصم ${percent}%`;
 }
 
+const REMOVED_PLAYS = [{
+  customerName: 'محمد الضبع',
+  phone: '01019462748',
+  discountPercent: 10,
+  gift: 'Bin',
+  revealedAt: '2026-12-03T14:36:33.934Z',
+}];
+
+function removedPlay(phone) { return REMOVED_PLAYS.find((play) => play.phone === phone) || null; }
+function removedResult() { return { httpStatus: 400, ok: false, status: 'removed', error: 'الخصم ده اتلغى' }; }
+function removedReport() {
+  return REMOVED_PLAYS.map((play) => ({
+    customerName: play.customerName,
+    phone: play.phone,
+    discountPercent: play.discountPercent,
+    discountLabel: discountLabel(play.discountPercent),
+    gift: play.gift || null,
+    revealed: true,
+    voided: true,
+    revealedAt: play.revealedAt,
+  }));
+}
+
+function slotsFrom(start, end) {
+  const slots = [];
+  for (let slot = start; slot <= end; slot += 1) slots.push(slot);
+  return slots;
+}
+
+function takeSpaced(count, minGap, blocked) {
+  const ordered = shuffle(slotsFrom(HIGH_FROM_SLOT, DECK_SIZE), SHUFFLE_SEED);
+  const placed = [];
+  for (const slot of ordered) {
+    if (blocked.some((other) => Math.abs(other - slot) < minGap)) continue;
+    if (placed.some((other) => Math.abs(other - slot) < minGap)) continue;
+    placed.push(slot);
+    if (placed.length === count) return placed;
+  }
+  throw new Error('A high scratch card could not be placed');
+}
+
 function buildDeckDocuments() {
-  const prizes = [];
+  const grouped = { 10: [], 15: [], 20: [], 25: [] };
   for (const prize of PRIZE_PLAN) {
     for (let i = 0; i < prize.count; i += 1) {
-      prizes.push({ discountPercent: prize.discountPercent, gift: prize.gift });
+      grouped[prize.discountPercent].push({
+        discountPercent: prize.discountPercent,
+        gift: prize.gift,
+      });
     }
   }
-  const shuffled = shuffle(prizes, SHUFFLE_SEED);
-  return shuffled.map((prize, index) => {
+
+  const tens = shuffle(grouped[10], SHUFFLE_SEED);
+  const opening = tens.slice(0, OPENING_TEN_ONLY);
+  const leftoverTens = tens.slice(OPENING_TEN_ONLY);
+  const slots25 = takeSpaced(grouped[25].length, 8, []);
+  const slots20 = takeSpaced(grouped[20].length, 4, slots25);
+  const twentyFives = shuffle(grouped[25], SHUFFLE_SEED);
+  const twenties = shuffle(grouped[20], SHUFFLE_SEED);
+  const bySlot = new Map();
+  slots25.forEach((slot, index) => bySlot.set(slot, twentyFives[index]));
+  slots20.forEach((slot, index) => bySlot.set(slot, twenties[index]));
+
+  const filler = shuffle([...leftoverTens, ...grouped[15]], SHUFFLE_SEED);
+  let fillerIndex = 0;
+  const prizes = [];
+  for (let slot = 1; slot <= DECK_SIZE; slot += 1) {
+    if (slot <= OPENING_TEN_ONLY) {
+      prizes.push(opening[slot - 1]);
+      continue;
+    }
+    if (bySlot.has(slot)) {
+      prizes.push(bySlot.get(slot));
+      continue;
+    }
+    prizes.push(filler[fillerIndex]);
+    fillerIndex += 1;
+  }
+  if (fillerIndex !== filler.length || prizes.length !== DECK_SIZE || prizes.some((prize) => !prize)) {
+    throw new Error('Scratch deck is not full');
+  }
+
+  return prizes.map((prize, index) => {
     const slot = index + 1;
     return {
       slot,
@@ -221,6 +297,7 @@ async function playScratch(rawPhone, rawName) {
   }
   const name = normalizeCustomerName(rawName);
   if (!name) return invalidName();
+  if (removedPlay(phone)) return removedResult();
 
   await ensureScratchDeck();
   const existing = await ScratchCard.findOne({ phone });
@@ -252,6 +329,7 @@ async function revealScratch(rawPhone, scratchPercent) {
       error: 'أدخل رقم موبايل مصري صحيح',
     };
   }
+  if (removedPlay(phone)) return removedResult();
 
   await ensureScratchDeck();
   const card = await ScratchCard.findOne({ phone });
@@ -314,6 +392,7 @@ async function listScratchCards() {
   const cards = await ScratchCard.find().sort({ slot: 1 }).lean();
   return {
     ...deckSummary(cards),
+    removed: removedReport(),
     cards: cards.map((card) => ({
       slot: card.slot,
       customerName: card.customerName || null,
@@ -336,11 +415,15 @@ module.exports = {
   DECK_EPOCH,
   REVEAL_THRESHOLD,
   PRIORITY_TEXT,
+  REMOVED_PLAYS,
   buildDeckDocuments,
   normalizeEgyptianMobile,
   normalizeCustomerName,
   deckSummary,
   validityWindow,
+  removedPlay,
+  removedResult,
+  removedReport,
   ensureScratchDeck,
   playScratch,
   revealScratch,

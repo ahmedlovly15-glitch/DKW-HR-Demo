@@ -45,6 +45,16 @@ test('deck is 100 cards with the fixed prize mix and stable codes', () => {
     assert.equal(doc.phone, null);
   }
 
+  assert.ok(docs.slice(0, 30).every((doc) => doc.discountPercent === 10));
+  assert.ok(docs.filter((doc) => doc.discountPercent === 20 || doc.discountPercent === 25).every((doc) => doc.slot >= 61));
+  const twentyFiveSlots = docs.filter((doc) => doc.discountPercent === 25).map((doc) => doc.slot);
+  assert.equal(twentyFiveSlots.length, 3);
+  for (let i = 0; i < twentyFiveSlots.length; i += 1) {
+    for (let j = i + 1; j < twentyFiveSlots.length; j += 1) {
+      assert.ok(Math.abs(twentyFiveSlots[i] - twentyFiveSlots[j]) >= 8);
+    }
+  }
+
   const expected = new Map(PRIZE_PLAN.map((prize) => [prizeKey(prize), prize.count]));
   const actual = new Map();
   for (const doc of docs) {

@@ -136,13 +136,13 @@ export function ScratchDeskPage() {
                 </thead>
                 <tbody>
                   {players.map((row) => (
-                    <tr key={row.slot} className="border-t border-[#1a1208]/10">
+                    <tr key={row.voided ? `removed-${row.phone}` : row.slot} className="border-t border-[#1a1208]/10">
                       <td className="px-3 py-2 font-semibold">{row.customerName || '—'}</td>
                       <td className="px-3 py-2 font-mono" dir="ltr">
                         {row.phone}
                       </td>
-                      <td className="px-3 py-2">{row.discountLabel}</td>
-                      <td className="px-3 py-2">{row.gift || '—'}</td>
+                      <td className="px-3 py-2">{row.voided ? `${row.discountLabel} · اتلغى` : row.discountLabel}</td>
+                      <td className="px-3 py-2">{row.voided ? `${row.gift || '—'} · اتلغى` : row.gift || '—'}</td>
                       <td className="px-3 py-2">{row.revealedAt ? formatCairo(row.revealedAt) : 'لسه'}</td>
                     </tr>
                   ))}

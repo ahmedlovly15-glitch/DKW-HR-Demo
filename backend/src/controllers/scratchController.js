@@ -56,6 +56,18 @@ async function desk(req, res, next) {
         assignedAt: card.assignedAt || null,
         revealedAt: card.revealedAt || null,
       }));
+    for (const play of summary.removed || []) {
+      players.push({
+        customerName: play.customerName || null,
+        phone: play.phone,
+        discountPercent: play.discountPercent,
+        discountLabel: play.discountLabel,
+        gift: play.gift || null,
+        revealed: true,
+        voided: true,
+        revealedAt: play.revealedAt || null,
+      });
+    }
     send(res, {
       ok: true,
       total: summary.total,

@@ -26,7 +26,7 @@ test('file deck keeps one card per phone and reveals it after half a scratch', a
     assert.deepEqual(again, first);
 
     const raw = JSON.parse(await fs.promises.readFile(statePath, 'utf8'));
-    const stored = raw.find((card) => card.phone === '01550103095');
+    const stored = raw.cards.find((card) => card.phone === '01550103095');
     stored.customerName = null;
     await fs.promises.writeFile(statePath, JSON.stringify(raw));
     const filled = await playScratch('01550103095', 'نور محمد');
@@ -59,9 +59,13 @@ test('file deck keeps one card per phone and reveals it after half a scratch', a
     assert.equal(replay.validFrom, shown.validFrom);
     assert.equal(replay.validUntil, shown.validUntil);
 
+    const removed = await playScratch('01019462748', 'محمد الضبع');
+    assert.equal(removed.status, 'removed');
+
     const summary = await listScratchCards();
     assert.equal(summary.used, summary.assigned);
     assert.equal(summary.used, 1);
+    assert.ok(summary.removed.some((play) => play.voided && play.phone === '01019462748'));
     assert.equal(summary.byDiscount.length, 4);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), 100);
     assert.equal(summary.cards.find((card) => card.phone === '01550103095').customerName, 'نور محمد');

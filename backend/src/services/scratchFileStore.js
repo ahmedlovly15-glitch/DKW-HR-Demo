@@ -10,6 +10,9 @@ const {
   PRIORITY_TEXT,
   REVEAL_THRESHOLD,
   validityWindow,
+  removedPlay,
+  removedResult,
+  removedReport,
 } = require('./scratchDeck');
 
 let queue = Promise.resolve();
@@ -115,6 +118,7 @@ async function playScratch(rawPhone, rawName) {
     if (!phone) return invalidPhone();
     const name = normalizeCustomerName(rawName);
     if (!name) return invalidName();
+    if (removedPlay(phone)) return removedResult();
 
     const cards = await loadDeck();
     const existing = cards.find((card) => card.phone === phone);
@@ -149,6 +153,7 @@ async function revealScratch(rawPhone, scratchPercent) {
   return enqueue(async () => {
     const phone = normalizeEgyptianMobile(rawPhone);
     if (!phone) return invalidPhone();
+    if (removedPlay(phone)) return removedResult();
 
     const cards = await loadDeck();
     const card = cards.find((item) => item.phone === phone);
@@ -186,6 +191,7 @@ async function listScratchCards() {
     const cards = (await loadDeck()).slice().sort((left, right) => left.slot - right.slot);
     return {
       ...deckSummary(cards),
+      removed: removedReport(),
       cards: cards.map((card) => ({
         slot: card.slot,
         customerName: card.customerName || null,
