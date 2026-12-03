@@ -116,6 +116,20 @@ export function ScratchDeskPage() {
               ))}
             </section>
 
+            <section className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {(data.byPrize || []).map((row) => (
+                <div
+                  key={`${row.discountPercent}-${row.gift || 'plain'}`}
+                  className="flex items-center justify-between rounded-3xl border border-[#1a1208]/15 bg-white/40 px-4 py-3"
+                >
+                  <div className="font-bold">{row.label}</div>
+                  <div className="text-xl font-black">
+                    {row.remaining} من {row.total}
+                  </div>
+                </div>
+              ))}
+            </section>
+
             <input
               className="w-full rounded-2xl border border-[#1a1208]/20 bg-white/70 px-4 py-3 text-[#1a1208] outline-none placeholder:text-[#1a1208]/40 focus:border-[#1a1208]"
               value={query}

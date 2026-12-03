@@ -1,8 +1,8 @@
 const ScratchCard = require('../models/ScratchCard');
 
-/** Fixed promo deck. Counts are part of the offer and must stay at 100. */
+/** Tanta promo stock. One 10% bin and two 25% cards are already handed out. */
 const PRIZE_PLAN = [
-  { count: 27, discountPercent: 10, gift: null },
+  { count: 30, discountPercent: 10, gift: null },
   { count: 15, discountPercent: 10, gift: 'Note Book' },
   { count: 10, discountPercent: 10, gift: 'Bin' },
   { count: 10, discountPercent: 10, gift: 'ميدالية' },
@@ -10,14 +10,13 @@ const PRIZE_PLAN = [
   { count: 5, discountPercent: 15, gift: 'Note Book' },
   { count: 5, discountPercent: 15, gift: 'Bin' },
   { count: 5, discountPercent: 15, gift: 'ميدالية' },
-  { count: 5, discountPercent: 20, gift: null },
-  { count: 3, discountPercent: 25, gift: null },
+  { count: 3, discountPercent: 20, gift: null },
+  { count: 4, discountPercent: 25, gift: null },
 ];
 
 const DECK_SIZE = PRIZE_PLAN.reduce((sum, prize) => sum + prize.count, 0);
 // Bump this to throw away every earlier play and start a fresh deck.
-const DECK_EPOCH = 4;
-const SPENT_TEN_CARDS = 3;
+const DECK_EPOCH = 5;
 const REVEAL_THRESHOLD = 50;
 const PRIORITY_TEXT = 'وليك الأولوية';
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -25,9 +24,24 @@ const SHUFFLE_SEED = 0x51a7c3;
 const OPENING_TEN_ONLY = 30;
 const HIGH_FROM_SLOT = 61;
 
-if (DECK_SIZE !== 100) {
-  throw new Error(`Scratch deck must contain 100 cards, got ${DECK_SIZE}`);
+if (DECK_SIZE !== 102) {
+  throw new Error(`Scratch deck must contain 102 cards, got ${DECK_SIZE}`);
 }
+
+const CLAIMED_WINS = [
+  {
+    customerName: 'جانا محمد',
+    phone: '01033422171',
+    discountPercent: 25,
+    revealedAt: '2026-12-03T14:58:00.000Z',
+  },
+  {
+    customerName: 'احمد حسام',
+    phone: '01091220140',
+    discountPercent: 25,
+    revealedAt: '2026-12-03T14:58:30.000Z',
+  },
+];
 
 function mulberry32(seed) {
   let state = seed >>> 0;
@@ -67,6 +81,11 @@ function codeForSlot(slot) {
 
 function discountLabel(percent) {
   return `خصم ${percent}%`;
+}
+
+function prizeLabel(percent, gift) {
+  const base = discountLabel(percent);
+  return gift ? `${base} + ${gift}` : base;
 }
 
 const REMOVED_PLAYS = [{
@@ -151,7 +170,7 @@ function buildDeckDocuments() {
     throw new Error('Scratch deck is not full');
   }
 
-  return prizes.map((prize, index) => {
+  return applyRecordedPlays(prizes.map((prize, index) => {
     const slot = index + 1;
     return {
       slot,
@@ -164,9 +183,32 @@ function buildDeckDocuments() {
       assignedAt: null,
       revealedAt: null,
       scratchPercent: 0,
-      spent: slot <= SPENT_TEN_CARDS,
+      spent: false,
     };
+  }));
+}
+
+function applyRecordedPlays(docs) {
+  const bins = docs
+    .filter((doc) => doc.discountPercent === 10 && doc.gift === 'Bin')
+    .sort((left, right) => right.slot - left.slot);
+  if (!bins.length) throw new Error('Missing a 10% bin card');
+  bins[0].spent = true;
+
+  const highCards = docs
+    .filter((doc) => doc.discountPercent === 25 && !doc.gift)
+    .sort((left, right) => left.slot - right.slot);
+  if (highCards.length < CLAIMED_WINS.length) throw new Error('Not enough 25% cards for the recorded wins');
+  CLAIMED_WINS.forEach((win, index) => {
+    const card = highCards[index];
+    card.phone = win.phone;
+    card.customerName = win.customerName;
+    card.assignedAt = win.revealedAt;
+    card.revealedAt = win.revealedAt;
+    card.scratchPercent = 100;
+    card.spent = false;
   });
+  return docs;
 }
 
 function normalizeEgyptianMobile(input) {
@@ -379,6 +421,20 @@ function deckSummary(cards) {
       remaining: group.length - used,
     };
   });
+  const byPrize = PRIZE_PLAN.map((prize) => {
+    const group = list.filter(
+      (card) => card.discountPercent === prize.discountPercent && (card.gift || null) === (prize.gift || null)
+    );
+    const used = group.filter(taken).length;
+    return {
+      discountPercent: prize.discountPercent,
+      gift: prize.gift || null,
+      label: prizeLabel(prize.discountPercent, prize.gift),
+      total: group.length,
+      used,
+      remaining: group.length - used,
+    };
+  });
   return {
     ok: true,
     total: list.length,
@@ -387,6 +443,7 @@ function deckSummary(cards) {
     revealed,
     remaining: list.length - assigned,
     byDiscount,
+    byPrize,
   };
 }
 

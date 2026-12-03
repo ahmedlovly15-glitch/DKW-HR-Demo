@@ -26,30 +26,46 @@ function prizeKey(prize) {
   return `${prize.discountPercent}|${prize.gift || ''}`;
 }
 
-test('deck is 100 cards with the fixed prize mix and stable codes', () => {
-  assert.equal(DECK_SIZE, 100);
-  assert.equal(PRIZE_PLAN.reduce((sum, prize) => sum + prize.count, 0), 100);
+test('deck is 102 cards with the fixed prize mix and stable codes', () => {
+  assert.equal(DECK_SIZE, 102);
+  assert.equal(PRIZE_PLAN.reduce((sum, prize) => sum + prize.count, 0), 102);
 
   const docs = buildDeckDocuments();
   const again = buildDeckDocuments();
-  assert.equal(docs.length, 100);
+  assert.equal(docs.length, 102);
   assert.deepEqual(docs, again);
 
   const slots = new Set(docs.map((doc) => doc.slot));
   const codes = new Set(docs.map((doc) => doc.code));
-  assert.equal(slots.size, 100);
-  assert.equal(codes.size, 100);
+  assert.equal(slots.size, 102);
+  assert.equal(codes.size, 102);
   assert.equal(Math.min(...slots), 1);
-  assert.equal(Math.max(...slots), 100);
+  assert.equal(Math.max(...slots), 102);
+  const claimed = docs.filter((doc) => doc.phone);
+  assert.deepEqual(
+    claimed.map((doc) => doc.phone).sort(),
+    ['01033422171', '01091220140']
+  );
+  for (const doc of claimed) {
+    assert.equal(doc.discountPercent, 25);
+    assert.ok(doc.revealedAt);
+    assert.ok(['جانا محمد', 'احمد حسام'].includes(doc.customerName));
+  }
   for (const doc of docs) {
     assert.match(doc.code, /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
-    assert.equal(doc.phone, null);
   }
 
   assert.ok(docs.slice(0, 30).every((doc) => doc.discountPercent === 10));
   assert.ok(docs.filter((doc) => doc.discountPercent === 20 || doc.discountPercent === 25).every((doc) => doc.slot >= 61));
+  const highSlots = docs
+    .filter((doc) => doc.discountPercent >= 20)
+    .map((doc) => doc.slot)
+    .sort((left, right) => left - right);
+  for (let index = 1; index < highSlots.length; index += 1) {
+    assert.ok(highSlots[index] - highSlots[index - 1] >= 4);
+  }
   const twentyFiveSlots = docs.filter((doc) => doc.discountPercent === 25).map((doc) => doc.slot);
-  assert.equal(twentyFiveSlots.length, 3);
+  assert.equal(twentyFiveSlots.length, 4);
   for (let i = 0; i < twentyFiveSlots.length; i += 1) {
     for (let j = i + 1; j < twentyFiveSlots.length; j += 1) {
       assert.ok(Math.abs(twentyFiveSlots[i] - twentyFiveSlots[j]) >= 8);
@@ -64,10 +80,22 @@ test('deck is 100 cards with the fixed prize mix and stable codes', () => {
   }
   assert.deepEqual(actual, expected);
 
-  const ten = deckSummary(docs).byDiscount.find((row) => row.discountPercent === 10);
-  assert.equal(ten.total, 62);
-  assert.equal(ten.used, 3);
-  assert.equal(ten.remaining, 59);
+  const fresh = deckSummary(docs);
+  const ten = fresh.byDiscount.find((row) => row.discountPercent === 10);
+  assert.equal(ten.total, 65);
+  assert.equal(ten.used, 1);
+  assert.equal(ten.remaining, 64);
+  const twenty = fresh.byDiscount.find((row) => row.discountPercent === 20);
+  assert.equal(twenty.total, 3);
+  assert.equal(twenty.remaining, 3);
+  const twentyFive = fresh.byDiscount.find((row) => row.discountPercent === 25);
+  assert.equal(twentyFive.total, 4);
+  assert.equal(twentyFive.used, 2);
+  assert.equal(twentyFive.remaining, 2);
+  const bin = fresh.byPrize.find((row) => row.discountPercent === 10 && row.gift === 'Bin');
+  assert.equal(bin.total, 10);
+  assert.equal(bin.used, 1);
+  assert.equal(bin.remaining, 9);
 });
 
 test('normalizes customer names and rejects everything else', () => {
@@ -213,15 +241,24 @@ test('play, reveal, and the finished deck', async () => {
     assert.equal(desk.players.some((player) => player.phone === '01011111111' && player.customerName === 'منى حسن'), true);
     assert.equal(desk.byDiscount.length, 4);
     assert.equal(desk.players.some((player) => Object.prototype.hasOwnProperty.call(player, 'code')), false);
+    assert.equal(
+      desk.players.some((player) => player.phone === '01033422171' && player.customerName === 'جانا محمد' && player.discountPercent === 25),
+      true
+    );
+    assert.equal(
+      desk.players.some((player) => player.phone === '01091220140' && player.customerName === 'احمد حسام' && player.discountPercent === 25),
+      true
+    );
+    assert.equal(desk.byPrize.find((row) => row.discountPercent === 25).remaining, 2);
 
     const spent = await ScratchCard.countDocuments({ spent: true });
     const taken = await ScratchCard.countDocuments({ phone: { $type: 'string' } });
-    for (let i = 0; i < 100 - spent - taken; i += 1) {
+    for (let i = 0; i < DECK_SIZE - spent - taken; i += 1) {
       const nextPhone = `015${String(10000000 + i)}`;
       const result = await playScratch(nextPhone, 'لاعب');
       assert.equal(result.status, 'ready', nextPhone);
     }
-    assert.equal(await ScratchCard.countDocuments({ phone: { $type: 'string' } }), 100 - spent);
+    assert.equal(await ScratchCard.countDocuments({ phone: { $type: 'string' } }), DECK_SIZE - spent);
 
     const extra = await playScratch('01099999999', 'زيادة');
     assert.equal(extra.status, 'finished');
@@ -234,13 +271,13 @@ test('play, reveal, and the finished deck', async () => {
     assert.ok(original.code);
 
     const summary = await listScratchCards();
-    assert.equal(summary.total, 100);
-    assert.equal(summary.assigned, 100);
-    assert.equal(summary.used, 100);
+    assert.equal(summary.total, DECK_SIZE);
+    assert.equal(summary.assigned, DECK_SIZE);
+    assert.equal(summary.used, DECK_SIZE);
     assert.equal(summary.remaining, 0);
-    assert.equal(summary.revealed, 2);
-    assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), 100);
-    assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.used, 0), 100);
+    assert.equal(summary.revealed, 4);
+    assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), DECK_SIZE);
+    assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.used, 0), DECK_SIZE);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.remaining, 0), 0);
 
     const counts = new Map();

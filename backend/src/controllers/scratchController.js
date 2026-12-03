@@ -75,6 +75,7 @@ async function desk(req, res, next) {
       revealed: summary.revealed,
       remaining: summary.remaining,
       byDiscount: summary.byDiscount,
+      byPrize: summary.byPrize,
       players,
     });
   } catch (err) {

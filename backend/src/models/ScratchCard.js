@@ -2,13 +2,13 @@ const mongoose = require('mongoose');
 
 const scratchCardSchema = new mongoose.Schema(
   {
-    slot: { type: Number, required: true, unique: true, min: 1, max: 100 },
+    slot: { type: Number, required: true, unique: true, min: 1, max: 102 },
     discountPercent: { type: Number, required: true, enum: [10, 15, 20, 25] },
     gift: { type: String, default: null },
     code: { type: String, required: true, unique: true },
     phone: { type: String, default: null },
     customerName: { type: String, default: null },
-    deckEpoch: { type: Number, default: 4 },
+    deckEpoch: { type: Number, default: 5 },
     spent: { type: Boolean, default: false },
     assignedAt: { type: Date, default: null },
     revealedAt: { type: Date, default: null },

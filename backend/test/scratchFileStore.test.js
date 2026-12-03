@@ -65,10 +65,14 @@ test('file deck keeps one card per phone and reveals it after half a scratch', a
     const summary = await listScratchCards();
     assert.equal(summary.used, summary.assigned);
     assert.equal(summary.used, 4);
-    assert.equal(summary.byDiscount.find((row) => row.discountPercent === 10).remaining, 58);
+    assert.equal(summary.byDiscount.find((row) => row.discountPercent === 10).remaining, 63);
+    assert.equal(summary.byDiscount.find((row) => row.discountPercent === 25).remaining, 2);
+    assert.equal(summary.byPrize.find((row) => row.discountPercent === 10 && row.gift === 'Bin').total, 10);
+    assert.equal(summary.cards.some((card) => card.phone === '01033422171' && card.customerName === 'جانا محمد'), true);
+    assert.equal(summary.cards.some((card) => card.phone === '01091220140' && card.customerName === 'احمد حسام'), true);
     assert.ok(summary.removed.some((play) => play.voided && play.phone === '01019462748'));
     assert.equal(summary.byDiscount.length, 4);
-    assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), 100);
+    assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), 102);
     assert.equal(summary.cards.find((card) => card.phone === '01550103095').customerName, 'نور محمد');
   } finally {
     await fs.promises.rm(statePath, { force: true });
