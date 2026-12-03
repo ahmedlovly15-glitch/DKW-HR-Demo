@@ -11,6 +11,7 @@ const {
   DECK_SIZE,
   PRIORITY_TEXT,
   buildDeckDocuments,
+  deckSummary,
   normalizeEgyptianMobile,
   normalizeCustomerName,
   playScratch,
@@ -62,6 +63,11 @@ test('deck is 100 cards with the fixed prize mix and stable codes', () => {
     actual.set(key, (actual.get(key) || 0) + 1);
   }
   assert.deepEqual(actual, expected);
+
+  const ten = deckSummary(docs).byDiscount.find((row) => row.discountPercent === 10);
+  assert.equal(ten.total, 62);
+  assert.equal(ten.used, 3);
+  assert.equal(ten.remaining, 59);
 });
 
 test('normalizes customer names and rejects everything else', () => {
@@ -208,13 +214,14 @@ test('play, reveal, and the finished deck', async () => {
     assert.equal(desk.byDiscount.length, 4);
     assert.equal(desk.players.some((player) => Object.prototype.hasOwnProperty.call(player, 'code')), false);
 
+    const spent = await ScratchCard.countDocuments({ spent: true });
     const taken = await ScratchCard.countDocuments({ phone: { $type: 'string' } });
-    for (let i = 0; i < 100 - taken; i += 1) {
+    for (let i = 0; i < 100 - spent - taken; i += 1) {
       const nextPhone = `015${String(10000000 + i)}`;
       const result = await playScratch(nextPhone, 'لاعب');
       assert.equal(result.status, 'ready', nextPhone);
     }
-    assert.equal(await ScratchCard.countDocuments({ phone: { $type: 'string' } }), 100);
+    assert.equal(await ScratchCard.countDocuments({ phone: { $type: 'string' } }), 100 - spent);
 
     const extra = await playScratch('01099999999', 'زيادة');
     assert.equal(extra.status, 'finished');

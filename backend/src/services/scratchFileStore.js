@@ -131,7 +131,7 @@ async function playScratch(rawPhone, rawName) {
     }
 
     const next = cards
-      .filter((card) => !card.phone)
+      .filter((card) => !card.phone && !card.spent)
       .sort((left, right) => left.slot - right.slot)[0];
     if (!next) {
       return {

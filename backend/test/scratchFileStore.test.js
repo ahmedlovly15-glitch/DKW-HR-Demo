@@ -64,7 +64,8 @@ test('file deck keeps one card per phone and reveals it after half a scratch', a
 
     const summary = await listScratchCards();
     assert.equal(summary.used, summary.assigned);
-    assert.equal(summary.used, 1);
+    assert.equal(summary.used, 4);
+    assert.equal(summary.byDiscount.find((row) => row.discountPercent === 10).remaining, 58);
     assert.ok(summary.removed.some((play) => play.voided && play.phone === '01019462748'));
     assert.equal(summary.byDiscount.length, 4);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), 100);

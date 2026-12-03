@@ -16,7 +16,8 @@ const PRIZE_PLAN = [
 
 const DECK_SIZE = PRIZE_PLAN.reduce((sum, prize) => sum + prize.count, 0);
 // Bump this to throw away every earlier play and start a fresh deck.
-const DECK_EPOCH = 3;
+const DECK_EPOCH = 4;
+const SPENT_TEN_CARDS = 3;
 const REVEAL_THRESHOLD = 50;
 const PRIORITY_TEXT = 'وليك الأولوية';
 const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -163,6 +164,7 @@ function buildDeckDocuments() {
       assignedAt: null,
       revealedAt: null,
       scratchPercent: 0,
+      spent: slot <= SPENT_TEN_CARDS,
     };
   });
 }
@@ -305,7 +307,7 @@ async function playScratch(rawPhone, rawName) {
 
   try {
     const card = await ScratchCard.findOneAndUpdate(
-      { phone: null },
+      { phone: null, spent: { $ne: true } },
       { $set: { phone, customerName: name, assignedAt: new Date() } },
       { sort: { slot: 1 }, returnDocument: 'after' }
     );
@@ -363,11 +365,12 @@ async function revealScratch(rawPhone, scratchPercent) {
 
 function deckSummary(cards) {
   const list = Array.isArray(cards) ? cards : [];
-  const assigned = list.filter((card) => card.phone).length;
+  const taken = (card) => Boolean(card.phone) || card.spent === true;
+  const assigned = list.filter(taken).length;
   const revealed = list.filter((card) => card.revealedAt).length;
   const byDiscount = [10, 15, 20, 25].map((discountPercent) => {
     const group = list.filter((card) => card.discountPercent === discountPercent);
-    const used = group.filter((card) => card.phone).length;
+    const used = group.filter(taken).length;
     return {
       discountPercent,
       discountLabel: discountLabel(discountPercent),
