@@ -28,6 +28,14 @@ if (DECK_SIZE !== 102) {
   throw new Error(`Scratch deck must contain 102 cards, got ${DECK_SIZE}`);
 }
 
+const BIN_WIN = {
+  customerName: 'Mohamed Mahmoud',
+  phone: '01557343388',
+  discountPercent: 10,
+  gift: 'Bin',
+  revealedAt: '2026-12-03T16:06:00.000Z',
+};
+
 const CLAIMED_WINS = [
   {
     customerName: 'جانا محمد',
@@ -193,7 +201,12 @@ function applyRecordedPlays(docs) {
     .filter((doc) => doc.discountPercent === 10 && doc.gift === 'Bin')
     .sort((left, right) => right.slot - left.slot);
   if (!bins.length) throw new Error('Missing a 10% bin card');
-  bins[0].spent = true;
+  bins[0].phone = BIN_WIN.phone;
+  bins[0].customerName = BIN_WIN.customerName;
+  bins[0].assignedAt = BIN_WIN.revealedAt;
+  bins[0].revealedAt = BIN_WIN.revealedAt;
+  bins[0].scratchPercent = 100;
+  bins[0].spent = false;
 
   const highCards = docs
     .filter((doc) => doc.discountPercent === 25 && !doc.gift)

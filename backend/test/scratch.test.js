@@ -44,9 +44,14 @@ test('deck is 102 cards with the fixed prize mix and stable codes', () => {
   const claimed = docs.filter((doc) => doc.phone);
   assert.deepEqual(
     claimed.map((doc) => doc.phone).sort(),
-    ['01033422171', '01091220140']
+    ['01033422171', '01091220140', '01557343388']
   );
+  const mahmoud = claimed.find((doc) => doc.phone === '01557343388');
+  assert.equal(mahmoud.customerName, 'Mohamed Mahmoud');
+  assert.equal(mahmoud.discountPercent, 10);
+  assert.equal(mahmoud.gift, 'Bin');
   for (const doc of claimed) {
+    if (doc.phone === '01557343388') continue;
     assert.equal(doc.discountPercent, 25);
     assert.ok(doc.revealedAt);
     assert.ok(['جانا محمد', 'احمد حسام'].includes(doc.customerName));
@@ -250,6 +255,10 @@ test('play, reveal, and the finished deck', async () => {
       true
     );
     assert.equal(desk.byPrize.find((row) => row.discountPercent === 25).remaining, 2);
+    assert.equal(
+      desk.players.some((player) => player.phone === '01557343388' && player.customerName === 'Mohamed Mahmoud' && player.discountPercent === 10 && player.gift === 'Bin'),
+      true
+    );
 
     const spent = await ScratchCard.countDocuments({ spent: true });
     const taken = await ScratchCard.countDocuments({ phone: { $type: 'string' } });
@@ -275,7 +284,7 @@ test('play, reveal, and the finished deck', async () => {
     assert.equal(summary.assigned, DECK_SIZE);
     assert.equal(summary.used, DECK_SIZE);
     assert.equal(summary.remaining, 0);
-    assert.equal(summary.revealed, 4);
+    assert.equal(summary.revealed, 5);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), DECK_SIZE);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.used, 0), DECK_SIZE);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.remaining, 0), 0);
