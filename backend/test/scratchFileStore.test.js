@@ -64,13 +64,14 @@ test('file deck keeps one card per phone and reveals it after half a scratch', a
 
     const summary = await listScratchCards();
     assert.equal(summary.used, summary.assigned);
-    assert.equal(summary.used, 5);
+    assert.equal(summary.used, 6);
     assert.equal(summary.byDiscount.find((row) => row.discountPercent === 10).remaining, 62);
-    assert.equal(summary.byDiscount.find((row) => row.discountPercent === 25).remaining, 2);
+    assert.equal(summary.byDiscount.find((row) => row.discountPercent === 25).remaining, 1);
     assert.equal(summary.cards.some((card) => card.phone === '01557343388' && card.customerName === 'Mohamed Mahmoud' && card.gift === 'Bin'), true);
     assert.equal(summary.byPrize.find((row) => row.discountPercent === 10 && row.gift === 'Bin').total, 10);
     assert.equal(summary.cards.some((card) => card.phone === '01033422171' && card.customerName === 'جانا محمد'), true);
     assert.equal(summary.cards.some((card) => card.phone === '01091220140' && card.customerName === 'احمد حسام'), true);
+    assert.equal(summary.cards.some((card) => card.phone === '01013056034' && card.customerName === 'فؤاد احمد العدلي'), true);
     assert.ok(summary.removed.some((play) => play.voided && play.phone === '01019462748'));
     assert.equal(summary.byDiscount.length, 4);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), 102);

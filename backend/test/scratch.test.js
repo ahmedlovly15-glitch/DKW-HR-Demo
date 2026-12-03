@@ -44,7 +44,7 @@ test('deck is 102 cards with the fixed prize mix and stable codes', () => {
   const claimed = docs.filter((doc) => doc.phone);
   assert.deepEqual(
     claimed.map((doc) => doc.phone).sort(),
-    ['01033422171', '01091220140', '01557343388']
+    ['01013056034', '01033422171', '01091220140', '01557343388']
   );
   const mahmoud = claimed.find((doc) => doc.phone === '01557343388');
   assert.equal(mahmoud.customerName, 'Mohamed Mahmoud');
@@ -54,7 +54,7 @@ test('deck is 102 cards with the fixed prize mix and stable codes', () => {
     if (doc.phone === '01557343388') continue;
     assert.equal(doc.discountPercent, 25);
     assert.ok(doc.revealedAt);
-    assert.ok(['جانا محمد', 'احمد حسام'].includes(doc.customerName));
+    assert.ok(['جانا محمد', 'احمد حسام', 'فؤاد احمد العدلي'].includes(doc.customerName));
   }
   for (const doc of docs) {
     assert.match(doc.code, /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/);
@@ -95,8 +95,8 @@ test('deck is 102 cards with the fixed prize mix and stable codes', () => {
   assert.equal(twenty.remaining, 3);
   const twentyFive = fresh.byDiscount.find((row) => row.discountPercent === 25);
   assert.equal(twentyFive.total, 4);
-  assert.equal(twentyFive.used, 2);
-  assert.equal(twentyFive.remaining, 2);
+  assert.equal(twentyFive.used, 3);
+  assert.equal(twentyFive.remaining, 1);
   const bin = fresh.byPrize.find((row) => row.discountPercent === 10 && row.gift === 'Bin');
   assert.equal(bin.total, 10);
   assert.equal(bin.used, 2);
@@ -254,7 +254,11 @@ test('play, reveal, and the finished deck', async () => {
       desk.players.some((player) => player.phone === '01091220140' && player.customerName === 'احمد حسام' && player.discountPercent === 25),
       true
     );
-    assert.equal(desk.byPrize.find((row) => row.discountPercent === 25).remaining, 2);
+    assert.equal(
+      desk.players.some((player) => player.phone === '01013056034' && player.customerName === 'فؤاد احمد العدلي' && player.discountPercent === 25),
+      true
+    );
+    assert.equal(desk.byPrize.find((row) => row.discountPercent === 25).remaining, 1);
     assert.equal(
       desk.players.some((player) => player.phone === '01557343388' && player.customerName === 'Mohamed Mahmoud' && player.discountPercent === 10 && player.gift === 'Bin'),
       true
@@ -284,7 +288,7 @@ test('play, reveal, and the finished deck', async () => {
     assert.equal(summary.assigned, DECK_SIZE);
     assert.equal(summary.used, DECK_SIZE);
     assert.equal(summary.remaining, 0);
-    assert.equal(summary.revealed, 5);
+    assert.equal(summary.revealed, 6);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.total, 0), DECK_SIZE);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.used, 0), DECK_SIZE);
     assert.equal(summary.byDiscount.reduce((sum, row) => sum + row.remaining, 0), 0);

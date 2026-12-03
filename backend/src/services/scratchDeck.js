@@ -49,6 +49,12 @@ const CLAIMED_WINS = [
     discountPercent: 25,
     revealedAt: '2026-12-03T14:58:30.000Z',
   },
+  {
+    customerName: 'فؤاد احمد العدلي',
+    phone: '01013056034',
+    discountPercent: 25,
+    revealedAt: '2026-12-03T11:47:00.000Z',
+  },
 ];
 
 function mulberry32(seed) {
