@@ -229,6 +229,9 @@ function applyRecordedPlays(docs) {
     card.scratchPercent = 100;
     card.spent = false;
   });
+  for (let index = CLAIMED_WINS.length; index < highCards.length; index += 1) {
+    highCards[index].spent = true;
+  }
   return docs;
 }
 

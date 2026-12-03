@@ -95,8 +95,8 @@ test('deck is 102 cards with the fixed prize mix and stable codes', () => {
   assert.equal(twenty.remaining, 3);
   const twentyFive = fresh.byDiscount.find((row) => row.discountPercent === 25);
   assert.equal(twentyFive.total, 4);
-  assert.equal(twentyFive.used, 3);
-  assert.equal(twentyFive.remaining, 1);
+  assert.equal(twentyFive.used, 4);
+  assert.equal(twentyFive.remaining, 0);
   const bin = fresh.byPrize.find((row) => row.discountPercent === 10 && row.gift === 'Bin');
   assert.equal(bin.total, 10);
   assert.equal(bin.used, 2);
@@ -258,7 +258,7 @@ test('play, reveal, and the finished deck', async () => {
       desk.players.some((player) => player.phone === '01013056034' && player.customerName === 'فؤاد احمد العدلي' && player.discountPercent === 25),
       true
     );
-    assert.equal(desk.byPrize.find((row) => row.discountPercent === 25).remaining, 1);
+    assert.equal(desk.byPrize.find((row) => row.discountPercent === 25).remaining, 0);
     assert.equal(
       desk.players.some((player) => player.phone === '01557343388' && player.customerName === 'Mohamed Mahmoud' && player.discountPercent === 10 && player.gift === 'Bin'),
       true
